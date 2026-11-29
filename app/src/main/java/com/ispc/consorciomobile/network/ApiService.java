@@ -23,6 +23,9 @@ import retrofit2.http.Header;
 
 public interface ApiService {
 
+    @GET("api/reclamos/")
+    Call<List<Reclamo>> obtenerReclamos();
+
     @POST("api/reclamos/")
     Call<Reclamo> crearReclamo(@Body Reclamo reclamo);
 
@@ -57,9 +60,6 @@ public interface ApiService {
     // Edición parcial: solo se envían los campos editables del usuario.
     @PATCH("api/usuario/{id}/")
     Call<Residente> actualizarResidente(@Path("id") int id, @Body Map<String, Object> body);
-
-    @GET("api/reclamos/")
-    Call<List<Reclamo>> obtenerReclamos();
 
     @GET("api/comunicados/")
     Call<List<Comunicado>> obtenerComunicados();

@@ -39,7 +39,6 @@ public class DetalleReclamoActivity extends AppCompatActivity {
 
         TextView txtTitulo = findViewById(R.id.txtTituloBarra);
         txtTitulo.setText("Detalle Reclamo");
-        
         // Salimos del panel para volver a la pantalla anterior.
         TextView btnVolver = findViewById(R.id.btnVolverBarra);
         btnVolver.setOnClickListener(view -> finish());
@@ -47,9 +46,9 @@ public class DetalleReclamoActivity extends AppCompatActivity {
         TextView tvTitulo = findViewById(R.id.tvDetalleTitulo);
         TextView tvDescripcion = findViewById(R.id.tvDetalleDescripcion);
         TextView tvCategoria = findViewById(R.id.tvDetalleCategoria);
-        TextView tvEstado = findViewById(R.id.tvDetalleEstado);
         TextView tvFecha = findViewById(R.id.tvDetalleFecha);
 
+        tvEstado = findViewById(R.id.tvDetalleEstado);
         panelAdminEstado = findViewById(R.id.panelAdminEstado);
         spCambiarEstado = findViewById(R.id.spCambiarEstado);
         btnGuardarEstadoAdmin = findViewById(R.id.btnGuardarEstadoAdmin);
@@ -80,7 +79,11 @@ public class DetalleReclamoActivity extends AppCompatActivity {
             tvDescripcion.setText(descripcion != null ? descripcion : "Sin descripción");
         if (tvCategoria != null)
             tvCategoria.setText("Categoría: " + (categoria != null ? categoria : "-"));
-        if (tvEstado != null) tvEstado.setText(estado != null ? estado.toUpperCase() : "PENDIENTE");
+        if (tvEstado != null) {
+            String estadoInicial = (estado != null && !estado.isEmpty()) ? estado : "pendiente";
+            tvEstado.setText(estadoInicial.toUpperCase());
+            aplicarColorEstadoDetalle(tvEstado, estadoInicial);
+        }
         if (tvFecha != null) tvFecha.setText("Creado el: " + (fecha != null ? fecha : "-"));
 
         String[] estados = {"pendiente", "en_proceso", "resuelto", "archivado"};
@@ -141,9 +144,9 @@ public class DetalleReclamoActivity extends AppCompatActivity {
                     setResult(RESULT_OK, intentRetorno);
                     finish();
 
-                } //else {
-                //Toast.makeText(DetalleReclamoActivity.this, "Error al actualizar (HTTPS " + response.code() + ")", Toast.LENGTH_SHORT).show();
-                // }
+                } else {
+                Toast.makeText(DetalleReclamoActivity.this, "Error al actualizar (HTTPS " + response.code() + ")", Toast.LENGTH_SHORT).show();
+                 }
             }
 
             @Override
@@ -158,7 +161,7 @@ public class DetalleReclamoActivity extends AppCompatActivity {
         int colorFondo;
         String estadoLimpio = estado.toLowerCase().trim();
 
-        switch (estado.toLowerCase()) {
+        switch (estadoLimpio) {
             case "pendiente":
                 colorFondo = Color.parseColor("#F59E0B");
                 break;

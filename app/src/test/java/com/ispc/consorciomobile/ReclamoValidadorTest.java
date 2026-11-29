@@ -31,5 +31,15 @@ public class ReclamoValidadorTest {
         assertFalse(resultado);
     }
 
+    @Test
+    public void validarTextoReclamo_soloEspacios_retornaFalse() {
+        // Arrange
+        String texto = "    ";
 
+        // Act
+        boolean resultado = ReclamoValidador.esValido(texto);
+
+        // Assert
+        assertFalse(resultado);
+    }
 }
