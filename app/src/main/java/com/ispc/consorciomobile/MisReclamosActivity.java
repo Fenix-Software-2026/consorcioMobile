@@ -38,10 +38,8 @@ public class MisReclamosActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_mis_reclamos);
-        Log.d(TAG, "--> onCreate de MisReclamosActivity INICIADO");
 
 
-        Log.d("PRUEBA_RECLAMOS", "--> onCreate de MisReclamosActivity INICIADO");
         Toast.makeText(this, "Abriendo Mis Reclamos...", Toast.LENGTH_SHORT).show();
 
 
@@ -49,7 +47,6 @@ public class MisReclamosActivity extends AppCompatActivity {
         recyclerMisReclamos = findViewById(R.id.recyclerMisReclamos);
 
         recyclerMisReclamos.setLayoutManager(new LinearLayoutManager(this));
-        probarConexionReclamos();
 
         btn_crear_reclamo_activity.setOnClickListener(new View.OnClickListener() {
 
@@ -71,10 +68,10 @@ public class MisReclamosActivity extends AppCompatActivity {
           @Override
             protected void onResume() {
              super.onResume();
-            probarConexionReclamos();
+              obtenerReclamos();
     }
 
-        private void probarConexionReclamos() {
+        private void obtenerReclamos() {
             ApiService apiService = RetrofitClient.getRetrofitInstance().create(ApiService.class);
 
             apiService.obtenerReclamos().enqueue(new Callback<List<Reclamo>>() {

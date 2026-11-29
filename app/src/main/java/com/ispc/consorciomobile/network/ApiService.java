@@ -23,9 +23,6 @@ import retrofit2.http.Header;
 
 public interface ApiService {
 
-    @GET("api/reclamos/")
-    Call<List<Reclamo>> probarConexion();
-
     @POST("api/reclamos/")
     Call<Reclamo> crearReclamo(@Body Reclamo reclamo);
 
