@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F6F8"
+    android:background="@color/gris_fondo_input"
     tools:context=".MisReclamosActivity">
 
     <!-- BARRA SUPERIOR INSTITUCIONAL INCLUIDA -->
@@ -15,12 +15,12 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_crear_reclamo_activity"
         android:layout_width="0dp"
         android:layout_height="52dp"
         android:text="@string/crear_reclamo"
-        android:textColor="@color/white"
+        android:textColor="@color/negro"
         android:textStyle="bold"
         android:textSize="15sp"
         android:backgroundTint="@color/naranja"
@@ -29,6 +29,7 @@
         android:layout_marginEnd="20dp"
         android:layout_marginTop="16dp"
         android:elevation="2dp"
+        app:layout_constraintWidth_max="320dp"
         app:layout_constraintTop_toBottomOf="@+id/usuariosToolbar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
@@ -37,10 +38,10 @@
         android:id="@+id/textViewHistorial"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="Historial de Reclamos"
+        android:text="@string/historial_de_reclamos"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:textColor="@color/negro"
+        android:textColor="@color/black"
         android:layout_marginStart="20dp"
         android:layout_marginEnd="20dp"
         android:layout_marginTop="16dp"

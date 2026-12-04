@@ -41,5 +41,6 @@
     <string name="dialogo_alta_titulo">Usuario creado</string>
     <string name="dialogo_alta_mensaje">El residente quedó registrado. Las credenciales de acceso se enviarán por correo a %1$s.</string>
     <string name="dialogo_alta_aceptar">Entendido</string>
+    <string name="historial_de_reclamos">Historial de Reclamos</string>
 
 </resources>
