@@ -91,7 +91,7 @@ public class ReclamoRepositoryTest {
 
     @Test
     public void obtenerReclamos_respuesta401_retornaNoAutorizado() throws Exception {
-        //Arrenge
+        //Arrange
         mockWebServer.enqueue(new MockResponse().setResponseCode(401));
         //Act
         Response<List<Reclamo>> response = apiService.obtenerReclamos().execute();
@@ -121,7 +121,7 @@ public class ReclamoRepositoryTest {
     @Test
     public void obtenerReclamos_sinConexion_lanzaIOException()
             throws Exception {
-
+        //Arrenge
         mockWebServer.shutdown();
 
         assertThrows(IOException.class, () ->
@@ -170,6 +170,7 @@ public class ReclamoRepositoryTest {
 
     @Test
     public void crearReclamo_datosInvalidos_retorna400() throws Exception {
+       //Arrange
         mockWebServer.enqueue(new MockResponse()
                 .setResponseCode(400)
                 .addHeader("Content-Type", "application/json")
@@ -179,9 +180,9 @@ public class ReclamoRepositoryTest {
         reclamoInvalido.setTitulo("");
         reclamoInvalido.setDescripcion("Error en expensa");
         reclamoInvalido.setCategoria("administracion");
-
+        //Act
         Response<Reclamo> response = apiService.crearReclamo(reclamoInvalido).execute();
-
+        //Assert
         assertFalse(response.isSuccessful());
         assertEquals(400, response.code());
     }
@@ -189,28 +190,30 @@ public class ReclamoRepositoryTest {
 
     @Test
     public void crearReclamo_sinPermisos_retorna403() throws Exception {
+     //Arrange
         mockWebServer.enqueue(new MockResponse().setResponseCode(403));
 
         Reclamo pruebaReclamo = new Reclamo();
         pruebaReclamo.setTitulo("Facturacion");
         pruebaReclamo.setDescripcion("Error en expensa");
         pruebaReclamo.setCategoria("administracion");
-
+        //Act
         Response<Reclamo> response = apiService.crearReclamo(pruebaReclamo).execute();
-
+        //Assert
         assertFalse(response.isSuccessful());
         assertEquals(403, response.code());
     }
 
     @Test
     public void actualizarEstadoReclamo_noEncontrado_retorna404() throws Exception {
+        //Arrange
         mockWebServer.enqueue(new MockResponse().setResponseCode(404));
 
         Map<String, String> body = new HashMap<>();
         body.put("estado", "resuelto");
-
+        //Act
         Response<Reclamo> response = apiService.actualizarEstadoReclamo(999, body).execute();
-
+        //Assert
         assertFalse(response.isSuccessful());
         assertEquals(404, response.code());
     }
@@ -220,7 +223,7 @@ public class ReclamoRepositoryTest {
 
     @Test
     public void actualizarEstado_enviaPatchCorrecto() throws Exception {
-        // ARRANGE
+        // Arrange
         String jsonResponse = "{\"id\": 1, \"titulo\": \"Fuga de agua\", \"estado\": \"en_proceso\"}";
         mockWebServer.enqueue(new MockResponse()
                 .setResponseCode(200)
@@ -230,11 +233,11 @@ public class ReclamoRepositoryTest {
         Map<String, String> body = new HashMap<>();
         body.put("estado", "en_proceso");
 
-        // ACT
+        // Act
         Response<Reclamo> response = apiService.actualizarEstadoReclamo(1, body).execute();
         RecordedRequest recordedRequest = mockWebServer.takeRequest();
 
-        // ASERT
+        // Assert
         assertEquals("PATCH", recordedRequest.getMethod());
 
         String path = recordedRequest.getPath();
@@ -252,13 +255,15 @@ public class ReclamoRepositoryTest {
 
     @Test
     public void actualizarEstadoReclamo_sinPermisos_retorna403() throws Exception {
+        //Arrange
         mockWebServer.enqueue(new MockResponse().setResponseCode(403));
 
         Map<String, String> body = new HashMap<>();
         body.put("estado", "resuelto");
-
+        //Act
         Response<Reclamo> response = apiService.actualizarEstadoReclamo(1, body).execute();
 
+        //Assert
         assertFalse(response.isSuccessful());
         assertEquals(403, response.code());
     }

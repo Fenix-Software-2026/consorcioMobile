@@ -114,8 +114,7 @@ public class CrearReclamoActivity extends AppCompatActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     Toast.makeText(CrearReclamoActivity.this, "¡Reclamo creado con éxito!", Toast.LENGTH_SHORT).show();
 
-                    Intent intent = new Intent(CrearReclamoActivity.this, MisReclamosActivity.class);
-                    startActivity(intent);
+                    setResult(RESULT_OK);
                     finish();
                 } else {
                     try {
