@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -26,222 +26,1756 @@
   <div class="container">
     <h3>Newman Report</h3>
     <div class="row">
-        <div class="col-md-3">Collection</div><div class="col-md-9">My Collection</div>
-        <div class="col-md-3">Description</div><div class="col-md-9">Colección de pruebas para el proyecto Consorcio Mobile API.&nbsp;</div>
-        <div class="col-md-3">Time</div><div class="col-md-9">Tue Dec 01 2026 15:55:38 GMT-0300 (hora estándar de Argentina)</div>
-        <div class="col-md-3">Exported with</div><div class="col-md-9">Newman v4.6.1</div>
+        <div class="col-md-3">Collection</div><div class="col-md-9">Reclamos</div>
+        <div class="col-md-3">Description</div><div class="col-md-9"># Suite de pruebas - API de Reclamos
+
+Verifica el contrato de la API REST de reclamos (metodo HTTP + endpoint + payload -&gt; codigo de estado + cuerpo).
+
+## Estructura
+
+1. **01 Auth**: logins de residente 1, residente 2 y admin (guardan cada token) y login no autorizado.
+    
+2. **02 Reclamos - flujo**: crear -&gt; consultar -&gt; listar -&gt; modificar estado. Guarda &#x60;reclamoId&#x60;.
+    
+3. **03 Validaciones 400**: payloads vacios o invalidos.
+    
+4. **04 Permisos y seguridad**: 401/403/404/405 segun rol, IDOR y borrados no permitidos.
+    
+5. **05 Usuarios**: listado de usuarios (admin).
+    
+
+## Variables
+
+| Alcance | Variable | Uso |
+| --- | --- | --- |
+| Entorno | &#x60;baseUrl&#x60; | URL base de la API, terminada en &#x60;/&#x60; |
+| Entorno | &#x60;residente1_user&#x60;, &#x60;residente1_password&#x60;, &#x60;residente2_user&#x60;, &#x60;residente2_password&#x60;, &#x60;admin_user&#x60;, &#x60;admin_password&#x60; | Credenciales por ambiente |
+| Coleccion | &#x60;recursoBase&#x60; | Constante de la suite: recurso base del endpoint (&#x60;reclamos&#x60;). Uso: &#x60;{{baseUrl}}{{recursoBase}}/&#x60; |
+| Coleccion | &#x60;token_residente&#x60;, &#x60;token_residente2&#x60;, &#x60;token_admin&#x60; | Tokens independientes; cada login guarda solo el suyo |
+| Coleccion | &#x60;reclamoId&#x60; | Id del reclamo creado, usado por las requests siguientes |
+| Coleccion | &#x60;reclamoTitulo&#x60;, &#x60;reclamoCategoria&#x60;, &#x60;reclamoEstado&#x60; | Valores de referencia del reclamo (se guardan al crearlo; &#x60;reclamoEstado&#x60; se actualiza tras el PATCH del admin) para verificar que no cambian |
+
+## Ejecucion
+
+Ejecutar la coleccion en orden (Runner). Primero se hacen los 3 logins, asi los 3 tokens quedan disponibles a la vez. Cada request usa solo el token que necesita.
+
+## Validaciones
+
+- Estado HTTP en cada request.
+    
+- Contrato del cuerpo (campos y tipos) cuando hay JSON.
+    
+- Cabecera Content-Type.
+    
+- Tiempo de respuesta &lt; 800 ms (script a nivel de coleccion).
+    
+- Efecto lateral: el reclamo creado se consulta despues por id; en pruebas de rechazo (403/405/401) se verifica que sigue existiendo y sin cambios.
+
+- Las respuestas de error no deben exponer informacion sensible (trazas, tokens, contrasenas).
+    
+- Los POST/PATCH/PUT con cuerpo JSON envian &#x60;Content-Type: application/json&#x60;.
+    
+
+## Fuera de alcance (no probado)
+
+- Filtros por estado y categorÃ­a, paginaciÃ³n e historial (RF06/RF07): no implementados.
+    
+- Secuencia fija de estados (CA-09.2): transiciÃ³n libre, pendiente de definiciÃ³n.
+    
+
+## Reglas cubiertas
+
+- Residente: POST y GET propios; PATCH 403, PUT 405, DELETE 405.
+    
+- Admin: GET todos y PATCH de estado; POST 403, PUT 405, DELETE 405; en un PATCH con campos de solo lectura la API responde 200 y los ignora.
+
+- Usuarios: GET &#x60;usuario/&#x60; admin 200, residente 403, sin autenticacion 401.
+
+- Reclamo inexistente: GET y PATCH responden 404.
+
+Nota: la suite es de solo lectura sobre produccion salvo el reclamo de prueba que crea el flujo; no se ejecuta DELETE ni PUT exitosos.&nbsp;</div>
+        <div class="col-md-3">Time</div><div class="col-md-9">Thu Dec 10 2026 15:49:07 GMT-0300 (hora estÃ¡ndar de Argentina)</div>
+        <div class="col-md-3">Exported with</div><div class="col-md-9">Newman v6.2.3</div>
         <div class="col-md-12">&nbsp;</div>
         <div class="col-md-4">&nbsp;</div><div class="col-md-4"><strong>Total</strong></div><div class="col-md-4"><strong>Failed</strong></div>
 
           <div class="col-md-4">Iterations</div><div class="col-md-4">1</div><div class="col-md-4">0</div>
-          <div class="col-md-4">Requests</div><div class="col-md-4">5</div><div class="col-md-4">0</div>
+          <div class="col-md-4">Requests</div><div class="col-md-4">33</div><div class="col-md-4">0</div>
           <div class="col-md-4">Prerequest Scripts</div><div class="col-md-4">0</div><div class="col-md-4">0</div>
-          <div class="col-md-4">Test Scripts</div><div class="col-md-4">5</div><div class="col-md-4">0</div>
-          <div class="col-md-4">Assertions</div><div class="col-md-4">6</div><div class="col-md-4">0</div>
+          <div class="col-md-4">Test Scripts</div><div class="col-md-4">58</div><div class="col-md-4">0</div>
+          <div class="col-md-4">Assertions</div><div class="col-md-4">121</div><div class="col-md-4">5</div>
 
         <div class="col-md-12">&nbsp;</div>
-        <div class="col-md-6">Total run duration</div><div class="col-md-6">7.5s</div>
-        <div class="col-md-6">Total data received</div><div class="col-md-6">8.67KB (approx)</div>
-        <div class="col-md-6">Average response time</div><div class="col-md-6">1405ms</div>
+        <div class="col-md-6">Total run duration</div><div class="col-md-6">24.2s</div>
+        <div class="col-md-6">Total data received</div><div class="col-md-6">28.23KB (approx)</div>
+        <div class="col-md-6">Average response time</div><div class="col-md-6">658ms</div>
 
         <div class="col-md-12">&nbsp;</div>
-        <div class="col-md-3"><strong>Total Failures</strong></div><div class="col-md-6"><strong>0</strong></div>
+        <div class="col-md-3"><strong>Total Failures</strong></div><div class="col-md-6"><strong>5</strong></div>
     </div>
 
     <br/><h4>Requests</h4>
 
-                <div class="panel-group" id="collapse-request-077ee977-1afe-47cc-a9a5-cc1dc52bd0d2" role="tablist" aria-multiselectable="true">
-                    <div class="panel panel-default">
-                        <div class="panel-heading" role="tab" id="requestHead-077ee977-1afe-47cc-a9a5-cc1dc52bd0d2">
-                            <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-077ee977-1afe-47cc-a9a5-cc1dc52bd0d2" aria-controls="collapseOne">Login admin</a></h4>
-                        </div>
-        
-                        <div id="requestData-077ee977-1afe-47cc-a9a5-cc1dc52bd0d2" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-077ee977-1afe-47cc-a9a5-cc1dc52bd0d2">
-                            <div class="panel-body">
-        
-                                    <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
-                                    <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/login/" target="_blank">https://gaston.alwaysdata.net/api/login/</a></div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <div class="col-md-4">Mean time per request</div><div class="col-md-8">5.9s</div><br/>
-                                <div class="col-md-4">Mean size per request</div><div class="col-md-8">614B</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">1</div>
-                                <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
-        
+        <div class="panel-group" id="collapse-folder-de3437af-9d0b-42fe-9e98-f6a7d501bae7" role="tablist" aria-multiselectable="true">
+            <div role="tab" id="folderHead-de3437af-9d0b-42fe-9e98-f6a7d501bae7">
+                <h4 style="font-size: 18px;" class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#folderData-de3437af-9d0b-42fe-9e98-f6a7d501bae7" aria-controls="collapseOne"><strong>01 Auth</strong></a></h4>
+            </div>
+            <br/>
+            <div id="folderData-de3437af-9d0b-42fe-9e98-f6a7d501bae7" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="folderHead-de3437af-9d0b-42fe-9e98-f6a7d501bae7">
+                    <div class="panel-group" id="collapse-request-8e7d07ce-f828-449d-b9bd-b950ae62da08" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-8e7d07ce-f828-449d-b9bd-b950ae62da08">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-8e7d07ce-f828-449d-b9bd-b950ae62da08" aria-controls="collapseOne">Login residente 1</a></h4>
+                            </div>
+            
+                            <div id="requestData-8e7d07ce-f828-449d-b9bd-b950ae62da08" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-8e7d07ce-f828-449d-b9bd-b950ae62da08">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Login residente 1
+            
+            Inicia sesion con el residente 1 y guarda su token en &#x60;token_residente&#x60;.
+            
+            **Endpoint:** &#x60;POST https://gaston.alwaysdata.net/api/login/&#x60; (sin autenticacion)
+            **Credenciales:** variables de entorno &#x60;residente1_user&#x60; y &#x60;residente1_password&#x60;.
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60;, JSON con el campo &#x60;access&#x60; (token).
+            
+            ### Tests
+            1. Status code is 200
+            2. Content-Type es JSON
+            3. El cuerpo incluye &#x60;access&#x60; (string no vacio)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)
+            
+            Efecto: setea &#x60;token_residente&#x60; sin tocar los tokens de los otros usuarios.</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/login/" target="_blank">https://gaston.alwaysdata.net/api/login/</a></div>
+            
                                     <div class="col-md-12">&nbsp;</div>
-                                    <div class="col-md-4">Tests</div>
-        
-                                    <div class="col-md-8">
-                                        <table class="table table-responsive table-condensed">
-                                            <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
-                                            <tbody><tr><td>Successful POST request</td><td>1</td><td>0</td></tr></tbody>
-                                        </table>
-                                    </div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">2.9s</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">617B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">3</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">1</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>0</td><td>1</td></tr><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo incluye el token access</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="panel-group" id="collapse-request-391a14d0-6d1e-47ca-a552-4e5971dbb946" role="tablist" aria-multiselectable="true">
-                    <div class="panel panel-default">
-                        <div class="panel-heading" role="tab" id="requestHead-391a14d0-6d1e-47ca-a552-4e5971dbb946">
-                            <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-391a14d0-6d1e-47ca-a552-4e5971dbb946" aria-controls="collapseOne">Get reclamos admin</a></h4>
-                        </div>
-        
-                        <div id="requestData-391a14d0-6d1e-47ca-a552-4e5971dbb946" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-391a14d0-6d1e-47ca-a552-4e5971dbb946">
-                            <div class="panel-body">
-        
-                                    <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
-                                    <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <div class="col-md-4">Mean time per request</div><div class="col-md-8">281ms</div><br/>
-                                <div class="col-md-4">Mean size per request</div><div class="col-md-8">7.66KB</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">2</div>
-                                <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
-        
+                    <div class="panel-group" id="collapse-request-f35059ae-5d5c-4c0b-a05f-e2ed6a6b3a03" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-f35059ae-5d5c-4c0b-a05f-e2ed6a6b3a03">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-f35059ae-5d5c-4c0b-a05f-e2ed6a6b3a03" aria-controls="collapseOne">Login residente 2</a></h4>
+                            </div>
+            
+                            <div id="requestData-f35059ae-5d5c-4c0b-a05f-e2ed6a6b3a03" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-f35059ae-5d5c-4c0b-a05f-e2ed6a6b3a03">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Login residente 2
+            
+            Inicia sesion con el residente 2 y guarda su token en &#x60;token_residente2&#x60;. Se usa para probar aislamiento de datos entre residentes.
+            
+            **Endpoint:** &#x60;POST https://gaston.alwaysdata.net/api/login/&#x60; (sin autenticacion)
+            **Credenciales:** variables de entorno &#x60;residente2_user&#x60; y &#x60;residente2_password&#x60;.
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60;, JSON con el campo &#x60;access&#x60; (token).
+            
+            ### Tests
+            1. Status code is 200
+            2. Content-Type es JSON
+            3. El cuerpo incluye &#x60;access&#x60; (string no vacio)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)
+            
+            Efecto: setea &#x60;token_residente2&#x60; sin tocar los otros tokens.</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/login/" target="_blank">https://gaston.alwaysdata.net/api/login/</a></div>
+            
                                     <div class="col-md-12">&nbsp;</div>
-                                    <div class="col-md-4">Tests</div>
-        
-                                    <div class="col-md-8">
-                                        <table class="table table-responsive table-condensed">
-                                            <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
-                                            <tbody><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>La respuesta contiene un listado de reclamos</td><td>1</td><td>0</td></tr></tbody>
-                                        </table>
-                                    </div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">2.9s</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">606B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">3</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">1</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>0</td><td>1</td></tr><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo incluye el token access</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="panel-group" id="collapse-request-d281fc73-8772-42a1-8b57-da67dff65475" role="tablist" aria-multiselectable="true">
-                    <div class="panel panel-default">
-                        <div class="panel-heading" role="tab" id="requestHead-d281fc73-8772-42a1-8b57-da67dff65475">
-                            <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-d281fc73-8772-42a1-8b57-da67dff65475" aria-controls="collapseOne">Crear reclamo (Admin - Debe bloquearse por rol)</a></h4>
-                        </div>
-        
-                        <div id="requestData-d281fc73-8772-42a1-8b57-da67dff65475" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-d281fc73-8772-42a1-8b57-da67dff65475">
-                            <div class="panel-body">
-        
-                                    <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
-                                    <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <div class="col-md-4">Mean time per request</div><div class="col-md-8">272ms</div><br/>
-                                <div class="col-md-4">Mean size per request</div><div class="col-md-8">58B</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">1</div>
-                                <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Status code</div><div class="col-md-8">403</div><br/>
-        
+                    <div class="panel-group" id="collapse-request-c7999cf9-0e7f-4cd4-be6e-ee457e319350" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-c7999cf9-0e7f-4cd4-be6e-ee457e319350">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-c7999cf9-0e7f-4cd4-be6e-ee457e319350" aria-controls="collapseOne">Login admin</a></h4>
+                            </div>
+            
+                            <div id="requestData-c7999cf9-0e7f-4cd4-be6e-ee457e319350" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-c7999cf9-0e7f-4cd4-be6e-ee457e319350">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Login admin
+            
+            Inicia sesion con el administrador y guarda su token en &#x60;token_admin&#x60;.
+            
+            **Endpoint:** &#x60;POST https://gaston.alwaysdata.net/api/login/&#x60; (sin autenticacion)
+            **Credenciales:** variables de entorno &#x60;admin_user&#x60; y &#x60;admin_password&#x60;.
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60;, JSON con el campo &#x60;access&#x60; (token).
+            
+            ### Tests
+            1. Login Admin exitoso (200)
+            2. Content-Type es JSON
+            3. El cuerpo incluye &#x60;access&#x60; (string no vacio)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)
+            
+            Efecto: setea &#x60;token_admin&#x60; sin tocar los tokens de los residentes.</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/login/" target="_blank">https://gaston.alwaysdata.net/api/login/</a></div>
+            
                                     <div class="col-md-12">&nbsp;</div>
-                                    <div class="col-md-4">Tests</div>
-        
-                                    <div class="col-md-8">
-                                        <table class="table table-responsive table-condensed">
-                                            <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
-                                            <tbody><tr><td>Status code is 403 Forbidden</td><td>1</td><td>0</td></tr></tbody>
-                                        </table>
-                                    </div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">3s</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">614B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">3</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">1</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>0</td><td>1</td></tr><tr><td>Login Admin exitoso (200)</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo incluye el token access</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="panel-group" id="collapse-request-c1701f16-62f2-4b15-9980-8a6cd0c80823" role="tablist" aria-multiselectable="true">
-                    <div class="panel panel-default">
-                        <div class="panel-heading" role="tab" id="requestHead-c1701f16-62f2-4b15-9980-8a6cd0c80823">
-                            <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-c1701f16-62f2-4b15-9980-8a6cd0c80823" aria-controls="collapseOne">Actualizar estado reclamo</a></h4>
-                        </div>
-        
-                        <div id="requestData-c1701f16-62f2-4b15-9980-8a6cd0c80823" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-c1701f16-62f2-4b15-9980-8a6cd0c80823">
-                            <div class="panel-body">
-        
-                                    <div class="col-md-4">Method</div><div class="col-md-8">PATCH</div>
-                                    <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/16/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/16/</a></div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <div class="col-md-4">Mean time per request</div><div class="col-md-8">273ms</div><br/>
-                                <div class="col-md-4">Mean size per request</div><div class="col-md-8">300B</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">1</div>
-                                <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
-        
+                    <div class="panel-group" id="collapse-request-081dfe30-0eae-4d5d-a531-a79f01220d69" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-081dfe30-0eae-4d5d-a531-a79f01220d69">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-081dfe30-0eae-4d5d-a531-a79f01220d69" aria-controls="collapseOne">Login no autorizado-401</a></h4>
+                            </div>
+            
+                            <div id="requestData-081dfe30-0eae-4d5d-a531-a79f01220d69" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-081dfe30-0eae-4d5d-a531-a79f01220d69">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Login no autorizado (401)
+            
+            Prueba negativa del login: credenciales no registradas deben ser rechazadas.
+            
+            **Endpoint:** &#x60;POST https://gaston.alwaysdata.net/api/login/&#x60; (sin autenticacion)
+            
+            ### Cuerpo (JSON)
+            - &#x60;username&#x60;: usuario inexistente
+            - &#x60;password&#x60;: contrasena invalida
+            
+            ### Respuesta esperada
+            &#x60;401 Unauthorized&#x60;, sin token.
+            
+            ### Tests
+            1. Status code is 401
+            2. No se devuelve token &#x60;access&#x60; (si hay cuerpo JSON)
+            3. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/login/" target="_blank">https://gaston.alwaysdata.net/api/login/</a></div>
+            
                                     <div class="col-md-12">&nbsp;</div>
-                                    <div class="col-md-4">Tests</div>
-        
-                                    <div class="col-md-8">
-                                        <table class="table table-responsive table-condensed">
-                                            <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
-                                            <tbody><tr><td>Status code is 200 OK</td><td>1</td><td>0</td></tr></tbody>
-                                        </table>
-                                    </div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">3.8s</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">83B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">2</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">1</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">401</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>0</td><td>1</td></tr><tr><td>Status code is 401</td><td>1</td><td>0</td></tr><tr><td>No se devuelve token</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="panel-group" id="collapse-request-2c7464ae-97cd-4688-a473-29bf7505284c" role="tablist" aria-multiselectable="true">
-                    <div class="panel panel-default">
-                        <div class="panel-heading" role="tab" id="requestHead-2c7464ae-97cd-4688-a473-29bf7505284c">
-                            <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-2c7464ae-97cd-4688-a473-29bf7505284c" aria-controls="collapseOne">GET Reclamos sin token (401)</a></h4>
-                        </div>
-        
-                        <div id="requestData-2c7464ae-97cd-4688-a473-29bf7505284c" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-2c7464ae-97cd-4688-a473-29bf7505284c">
-                            <div class="panel-body">
-        
-                                    <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
-                                    <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <div class="col-md-4">Mean time per request</div><div class="col-md-8">281ms</div><br/>
-                                <div class="col-md-4">Mean size per request</div><div class="col-md-8">65B</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">1</div>
-                                <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
-        
-                                <div class="col-md-12">&nbsp;</div>
-                                <br/><div class="col-md-4">Status code</div><div class="col-md-8">401</div><br/>
-        
+            </div>
+        </div>
+        <div class="panel-group" id="collapse-folder-19713a5e-9471-414c-8c3b-5ed542517327" role="tablist" aria-multiselectable="true">
+            <div role="tab" id="folderHead-19713a5e-9471-414c-8c3b-5ed542517327">
+                <h4 style="font-size: 18px;" class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#folderData-19713a5e-9471-414c-8c3b-5ed542517327" aria-controls="collapseOne"><strong>02 Reclamos - flujo</strong></a></h4>
+            </div>
+            <br/>
+            <div id="folderData-19713a5e-9471-414c-8c3b-5ed542517327" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="folderHead-19713a5e-9471-414c-8c3b-5ed542517327">
+                    <div class="panel-group" id="collapse-request-6fc41ba1-dd94-4845-a5f7-5e00c6c0067b" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-6fc41ba1-dd94-4845-a5f7-5e00c6c0067b">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-6fc41ba1-dd94-4845-a5f7-5e00c6c0067b" aria-controls="collapseOne">Crear reclamo</a></h4>
+                            </div>
+            
+                            <div id="requestData-6fc41ba1-dd94-4845-a5f7-5e00c6c0067b" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-6fc41ba1-dd94-4845-a5f7-5e00c6c0067b">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Crear reclamo
+            
+            Paso 1 del flujo: el residente 1 crea un reclamo. Guarda su id en &#x60;reclamoId&#x60; para las requests siguientes.
+            
+            **Endpoint:** &#x60;POST https://gaston.alwaysdata.net/api/reclamos/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            - &#x60;titulo&#x60;, &#x60;descripcion&#x60;, &#x60;categoria&#x60; (por ejemplo &#x60;ruidos&#x60;)
+            
+            ### Respuesta esperada
+            &#x60;201 Created&#x60; con el reclamo creado (id asignado por el servidor).
+            
+            ### Tests
+            1. Status code is 201
+            2. Content-Type es JSON
+            3. Contrato: &#x60;id&#x60;, &#x60;titulo&#x60;, &#x60;descripcion&#x60;, &#x60;categoria&#x60; y &#x60;estado&#x60; presentes y con tipo correcto
+            4. Los datos devueltos coinciden con los enviados
+            5. Tiempo de respuesta &lt; 800 ms (script de coleccion)
+            
+            6. &#x60;fecha_creacion&#x60; es una fecha valida, no futura y con antiguedad maxima de 24 horas
+            
+            Efecto: setea &#x60;reclamoId&#x60;, &#x60;reclamoTitulo&#x60;, &#x60;reclamoCategoria&#x60; y &#x60;reclamoEstado&#x60;. Header &#x60;Content-Type: application/json&#x60;.</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
+            
                                     <div class="col-md-12">&nbsp;</div>
-                                    <div class="col-md-4">Tests</div>
-        
-                                    <div class="col-md-8">
-                                        <table class="table table-responsive table-condensed">
-                                            <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
-                                            <tbody><tr><td>TC | Código de respuesta es 401 Unauthorized</td><td>1</td><td>0</td></tr></tbody>
-                                        </table>
-                                    </div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">261ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">289B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">8</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">201</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 201</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo cumple el contrato del reclamo</td><td>1</td><td>0</td></tr><tr><td>Los datos devueltos coinciden con los enviados</td><td>1</td><td>0</td></tr><tr><td>Estado inicial pendiente</td><td>1</td><td>0</td></tr><tr><td>fecha_creacion es una fecha valida, no futura y de maximo 24 horas de antiguedad</td><td>1</td><td>0</td></tr><tr><td>Vinculado a usuario y unidad</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
+                    <div class="panel-group" id="collapse-request-c23e5b83-9cf4-473c-a86f-3300131ffdc1" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-c23e5b83-9cf4-473c-a86f-3300131ffdc1">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-c23e5b83-9cf4-473c-a86f-3300131ffdc1" aria-controls="collapseOne">Obtener reclamo creado</a></h4>
+                            </div>
+            
+                            <div id="requestData-c23e5b83-9cf4-473c-a86f-3300131ffdc1" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-c23e5b83-9cf4-473c-a86f-3300131ffdc1">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Obtener reclamo creado
+            
+            Paso 2 del flujo: verifica el efecto lateral de la creacion consultando el reclamo por id.
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/reclamos/47/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60; con el reclamo creado.
+            
+            ### Tests
+            1. Status code is 200
+            2. Content-Type es JSON
+            3. El &#x60;id&#x60; devuelto coincide con &#x60;reclamoId&#x60;
+            4. El titulo coincide con el creado
+            5. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">1120ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">289B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">3</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">1</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>0</td><td>1</td></tr><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El reclamo existe y coincide con el creado</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-268b1584-1afd-4dd1-b737-bc5939a7a0d6" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-268b1584-1afd-4dd1-b737-bc5939a7a0d6">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-268b1584-1afd-4dd1-b737-bc5939a7a0d6" aria-controls="collapseOne">GET Reclamos residente 1</a></h4>
+                            </div>
+            
+                            <div id="requestData-268b1584-1afd-4dd1-b737-bc5939a7a0d6" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-268b1584-1afd-4dd1-b737-bc5939a7a0d6">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Listar reclamos del residente 1
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/reclamos/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60; con la lista de reclamos del propio residente, que incluye el reclamo creado.
+            
+            ### Tests
+            1. Status code is 200
+            2. Content-Type es JSON
+            3. El cuerpo es una lista (o &#x60;results&#x60; paginado)
+            4. La lista contiene el reclamo &#x60;reclamoId&#x60;
+            5. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">506ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">8.19KB</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">5</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo es una lista</td><td>1</td><td>0</td></tr><tr><td>La lista contiene el reclamo creado</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-ce7d4422-64df-4a45-a603-f2aa90e6703a" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-ce7d4422-64df-4a45-a603-f2aa90e6703a">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-ce7d4422-64df-4a45-a603-f2aa90e6703a" aria-controls="collapseOne">Get reclamos admin</a></h4>
+                            </div>
+            
+                            <div id="requestData-ce7d4422-64df-4a45-a603-f2aa90e6703a" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-ce7d4422-64df-4a45-a603-f2aa90e6703a">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Listar reclamos como admin
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/reclamos/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60; con la lista de reclamos.
+            
+            ### Tests
+            1. Status code is 200
+            2. Content-Type es JSON
+            3. El cuerpo es una lista (o &#x60;results&#x60; paginado)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">511ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">11.02KB</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">5</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo es una lista</td><td>1</td><td>0</td></tr><tr><td>La lista contiene el reclamo creado</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-5d28247b-377f-4426-9878-577cffdad035" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-5d28247b-377f-4426-9878-577cffdad035">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-5d28247b-377f-4426-9878-577cffdad035" aria-controls="collapseOne">Patch reclamos admin</a></h4>
+                            </div>
+            
+                            <div id="requestData-5d28247b-377f-4426-9878-577cffdad035" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-5d28247b-377f-4426-9878-577cffdad035">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Cambiar estado del reclamo (admin)
+            
+            Ultimo paso del flujo: el administrador archiva el reclamo creado.
+            
+            **Endpoint:** &#x60;PATCH https://gaston.alwaysdata.net/api/reclamos/47/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            - &#x60;estado&#x60;: &#x60;archivado&#x60;
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60; con el reclamo actualizado.
+            
+            ### Tests
+            1. Status code is 200
+            2. Content-Type es JSON
+            3. &#x60;estado&#x60; devuelto es &#x60;archivado&#x60;
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">PATCH</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">283ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">289B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">5</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El estado quedo archivado</td><td>1</td><td>0</td></tr><tr><td>El reclamo es el mismo (reclamoId)</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+        <div class="panel-group" id="collapse-folder-0f0086d0-50dc-495b-8a41-9b27f4e18401" role="tablist" aria-multiselectable="true">
+            <div role="tab" id="folderHead-0f0086d0-50dc-495b-8a41-9b27f4e18401">
+                <h4 style="font-size: 18px;" class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#folderData-0f0086d0-50dc-495b-8a41-9b27f4e18401" aria-controls="collapseOne"><strong>03 Validaciones 400</strong></a></h4>
+            </div>
+            <br/>
+            <div id="folderData-0f0086d0-50dc-495b-8a41-9b27f4e18401" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="folderHead-0f0086d0-50dc-495b-8a41-9b27f4e18401">
+                    <div class="panel-group" id="collapse-request-0ff27e58-dc14-464d-a7c7-4fa1a382c225" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-0ff27e58-dc14-464d-a7c7-4fa1a382c225">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-0ff27e58-dc14-464d-a7c7-4fa1a382c225" aria-controls="collapseOne">Crear reclamo vacio 400</a></h4>
+                            </div>
+            
+                            <div id="requestData-0ff27e58-dc14-464d-a7c7-4fa1a382c225" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-0ff27e58-dc14-464d-a7c7-4fa1a382c225">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Crear reclamo vacio (400)
+            
+            Prueba negativa: crear un reclamo sin los campos requeridos.
+            
+            **Endpoint:** &#x60;POST https://gaston.alwaysdata.net/api/reclamos/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            JSON vacio &#x60;{}&#x60;, sin &#x60;titulo&#x60;, &#x60;descripcion&#x60; ni &#x60;categoria&#x60;.
+            
+            ### Respuesta esperada
+            &#x60;400 Bad Request&#x60; con detalle de validacion.
+            
+            ### Tests
+            1. Status code is 400
+            2. Content-Type es JSON
+            3. El cuerpo describe el error (objeto no vacio)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">258ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">123B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">400</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 400</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo describe el error</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-d7861c78-7372-4be2-9a36-ae43fb703034" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-d7861c78-7372-4be2-9a36-ae43fb703034">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-d7861c78-7372-4be2-9a36-ae43fb703034" aria-controls="collapseOne">Crear reclamo invalido 400</a></h4>
+                            </div>
+            
+                            <div id="requestData-d7861c78-7372-4be2-9a36-ae43fb703034" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-d7861c78-7372-4be2-9a36-ae43fb703034">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Crear reclamo invalido (400)
+            
+            Prueba negativa: categoria que no existe.
+            
+            **Endpoint:** &#x60;POST https://gaston.alwaysdata.net/api/reclamos/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            &#x60;titulo&#x60; y &#x60;descripcion&#x60; validos, &#x60;categoria&#x60;: &#x60;id_invalido&#x60;.
+            
+            ### Respuesta esperada
+            &#x60;400 Bad Request&#x60;.
+            
+            ### Tests
+            1. Status code is 400
+            2. Content-Type es JSON
+            3. El error menciona el campo &#x60;categoria&#x60;
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">258ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">62B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">400</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 400</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El error indica el campo categoria</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-7bdef67e-ad0c-46b0-8136-98932a412841" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-7bdef67e-ad0c-46b0-8136-98932a412841">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-7bdef67e-ad0c-46b0-8136-98932a412841" aria-controls="collapseOne">Patch reclamos admin vacio 400</a></h4>
+                            </div>
+            
+                            <div id="requestData-7bdef67e-ad0c-46b0-8136-98932a412841" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-7bdef67e-ad0c-46b0-8136-98932a412841">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Cambiar estado vacio (400)
+            
+            Prueba negativa: el administrador envia un estado vacio.
+            
+            **Endpoint:** &#x60;PATCH https://gaston.alwaysdata.net/api/reclamos/47/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            &#x60;estado&#x60;: &#x60;&quot;&quot;&#x60;
+            
+            ### Respuesta esperada
+            &#x60;400 Bad Request&#x60;.
+            
+            ### Tests
+            1. Status code is 400
+            2. Content-Type es JSON
+            3. El error indica el campo &#x60;estado&#x60;
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">PATCH</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">261ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">48B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">400</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 400</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El error indica el campo estado</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-8debd1a2-8305-4b9c-bd59-d3b7d7693216" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-8debd1a2-8305-4b9c-bd59-d3b7d7693216">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-8debd1a2-8305-4b9c-bd59-d3b7d7693216" aria-controls="collapseOne">Patch reclamos admin peticion incorrecta 400</a></h4>
+                            </div>
+            
+                            <div id="requestData-8debd1a2-8305-4b9c-bd59-d3b7d7693216" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-8debd1a2-8305-4b9c-bd59-d3b7d7693216">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Cambiar estado invalido (400)
+            
+            Prueba negativa: el administrador envia un estado que no existe.
+            
+            **Endpoint:** &#x60;PATCH https://gaston.alwaysdata.net/api/reclamos/47/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            &#x60;estado&#x60;: &#x60;dalequeva&#x60;
+            
+            ### Respuesta esperada
+            &#x60;400 Bad Request&#x60;.
+            
+            ### Tests
+            1. Status code is 400
+            2. Content-Type es JSON
+            3. El error indica el campo &#x60;estado&#x60;
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">PATCH</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">259ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">57B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">400</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 400</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El error indica el campo estado</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-954b1c6c-3b93-4145-925f-6cb055262c5c" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-954b1c6c-3b93-4145-925f-6cb055262c5c">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-954b1c6c-3b93-4145-925f-6cb055262c5c" aria-controls="collapseOne">Patch reclamos admin campo no permitido 200</a></h4>
+                            </div>
+            
+                            <div id="requestData-954b1c6c-3b93-4145-925f-6cb055262c5c" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-954b1c6c-3b93-4145-925f-6cb055262c5c">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Modificar campo no permitido (200)
+            
+            El admin envia &#x60;categoria&#x60;, un campo de solo lectura. La API responde &#x60;200 OK&#x60; (no devuelve error) e ignora ese campo: titulo, categoria y estado permanecen sin cambios.
+            
+            **Endpoint:** &#x60;PATCH https://gaston.alwaysdata.net/api/reclamos/47/&#x60;  
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            
+            &#x60;categoria&#x60;: &#x60;electricidad&#x60;
+            
+            ### Respuesta esperada.
+            
+            200
+            
+            ### Tests
+            
+            1. Status code is 200
+                
+            2. Content-Type es JSON
+                
+            3. Titulo, categoria y estado permanecen sin cambios (valores guardados en &#x60;reclamoTitulo&#x60;, &#x60;reclamoCategoria&#x60;, &#x60;reclamoEstado&#x60;)
+                
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">PATCH</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">258ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">289B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 200 (campo ignorado)</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>Los campos de solo lectura permanecen sin cambios</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+        <div class="panel-group" id="collapse-folder-9453ca52-afdc-4def-81c5-7cdfedf56e23" role="tablist" aria-multiselectable="true">
+            <div role="tab" id="folderHead-9453ca52-afdc-4def-81c5-7cdfedf56e23">
+                <h4 style="font-size: 18px;" class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#folderData-9453ca52-afdc-4def-81c5-7cdfedf56e23" aria-controls="collapseOne"><strong>04 Permisos y seguridad</strong></a></h4>
+            </div>
+            <br/>
+            <div id="folderData-9453ca52-afdc-4def-81c5-7cdfedf56e23" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="folderHead-9453ca52-afdc-4def-81c5-7cdfedf56e23">
+                    <div class="panel-group" id="collapse-request-fb39f1f1-fde2-4c75-a4bb-ad47a376b3ae" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-fb39f1f1-fde2-4c75-a4bb-ad47a376b3ae">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-fb39f1f1-fde2-4c75-a4bb-ad47a376b3ae" aria-controls="collapseOne">GET Reclamos sin autorizacion-401</a></h4>
+                            </div>
+            
+                            <div id="requestData-fb39f1f1-fde2-4c75-a4bb-ad47a376b3ae" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-fb39f1f1-fde2-4c75-a4bb-ad47a376b3ae">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Listar reclamos sin autorizacion (401)
+            
+            Prueba negativa: consulta sin token.
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/reclamos/&#x60; (sin autenticacion)
+            
+            ### Respuesta esperada
+            &#x60;401 Unauthorized&#x60;.
+            
+            ### Tests
+            1. Status code is 401
+            2. La respuesta no expone una lista de reclamos
+            3. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">252ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">65B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">401</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 401</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>No se expone la lista de reclamos</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-4a1421a5-f554-4317-a5b7-c56045ba3530" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-4a1421a5-f554-4317-a5b7-c56045ba3530">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-4a1421a5-f554-4317-a5b7-c56045ba3530" aria-controls="collapseOne">Crear reclamo admin-403</a></h4>
+                            </div>
+            
+                            <div id="requestData-4a1421a5-f554-4317-a5b7-c56045ba3530" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-4a1421a5-f554-4317-a5b7-c56045ba3530">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Crear reclamo como admin (403)
+            
+            Prueba de permisos: el administrador no debe poder crear reclamos.
+            
+            **Endpoint:** &#x60;POST https://gaston.alwaysdata.net/api/reclamos/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            &#x60;titulo&#x60;, &#x60;categoria&#x60; y &#x60;estado&#x60;.
+            
+            ### Respuesta esperada
+            &#x60;403 Forbidden&#x60;.
+            
+            ### Tests
+            1. Status code is 403
+            2. Content-Type es JSON
+            3. La respuesta no contiene &#x60;id&#x60; (no se creo ningun reclamo)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">POST</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">255ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">58B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">403</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 403</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>No se creo un reclamo (sin id en la respuesta)</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-af8b64a5-c687-48af-9203-30bccd0fb6d3" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-af8b64a5-c687-48af-9203-30bccd0fb6d3">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-af8b64a5-c687-48af-9203-30bccd0fb6d3" aria-controls="collapseOne">GET Reclamos residente 2</a></h4>
+                            </div>
+            
+                            <div id="requestData-af8b64a5-c687-48af-9203-30bccd0fb6d3" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-af8b64a5-c687-48af-9203-30bccd0fb6d3">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Listar reclamos del residente 2
+            
+            Verifica el aislamiento de datos: el residente 2 no debe ver el reclamo del residente 1.
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/reclamos/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60; con la lista propia del residente 2.
+            
+            ### Tests
+            1. Status code is 200
+            2. Content-Type es JSON
+            3. El cuerpo es una lista (o &#x60;results&#x60; paginado)
+            4. La lista NO contiene el reclamo &#x60;reclamoId&#x60; del residente 1
+            5. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">258ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">1.26KB</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">5</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo es una lista</td><td>1</td><td>0</td></tr><tr><td>No contiene el reclamo del residente 1</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-c9b1a22f-23d3-4100-bfe3-89fe0fecea58" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-c9b1a22f-23d3-4100-bfe3-89fe0fecea58">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-c9b1a22f-23d3-4100-bfe3-89fe0fecea58" aria-controls="collapseOne">IDOR</a></h4>
+                            </div>
+            
+                            <div id="requestData-c9b1a22f-23d3-4100-bfe3-89fe0fecea58" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-c9b1a22f-23d3-4100-bfe3-89fe0fecea58">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Prueba IDOR
+            
+            Verifica que un residente no pueda ver el reclamo de otro usuario accediendo por su id.
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/reclamos/47/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60; (el reclamo pertenece al residente 1)
+            
+            ### Respuesta esperada
+            &#x60;404 Not Found&#x60;.
+            
+            ### Tests
+            1. Status code is 404
+            2. El cuerpo no expone los datos del reclamo
+            3. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">254ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">48B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">3</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">404</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 404</td><td>1</td><td>0</td></tr><tr><td>No se exponen datos del reclamo</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-9e2a1c17-09ae-4b41-9121-f121247752da" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-9e2a1c17-09ae-4b41-9121-f121247752da">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-9e2a1c17-09ae-4b41-9121-f121247752da" aria-controls="collapseOne">Put reclamo residente 405</a></h4>
+                            </div>
+            
+                            <div id="requestData-9e2a1c17-09ae-4b41-9121-f121247752da" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-9e2a1c17-09ae-4b41-9121-f121247752da">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## PUT reclamo como residente (no permitido)
+            
+            Un residente intenta reemplazar completamente (PUT) un reclamo.
+            
+            **Endpoint:** &#x60;PUT https://gaston.alwaysdata.net/api/reclamos/47/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Respuesta esperada
+            &#x60;405 Method Not Allowed&#x60;: PUT no esta permitido para ningun rol.
+            
+            ### Tests
+            1. Status code is 405
+            2. Content-Type es JSON
+            3. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">PUT</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">256ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">49B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">3</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">405</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 405</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-773cea0e-5db5-46b0-abbe-37bc91166c51" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-773cea0e-5db5-46b0-abbe-37bc91166c51">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-773cea0e-5db5-46b0-abbe-37bc91166c51" aria-controls="collapseOne">Patch reclamo residente 403 no cambia</a></h4>
+                            </div>
+            
+                            <div id="requestData-773cea0e-5db5-46b0-abbe-37bc91166c51" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-773cea0e-5db5-46b0-abbe-37bc91166c51">
+                                <div class="panel-body">
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">0ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">0B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8"></div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8"></div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-da20fd5d-151a-4a1c-919f-4fc98c9a9f59" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-da20fd5d-151a-4a1c-919f-4fc98c9a9f59">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-da20fd5d-151a-4a1c-919f-4fc98c9a9f59" aria-controls="collapseOne">Put reclamo admin 405</a></h4>
+                            </div>
+            
+                            <div id="requestData-da20fd5d-151a-4a1c-919f-4fc98c9a9f59" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-da20fd5d-151a-4a1c-919f-4fc98c9a9f59">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## PUT reclamo como admin (no permitido)
+            
+            El administrador intenta reemplazar el reclamo con PUT; el metodo no esta permitido para ningun rol.
+            
+            **Endpoint:** &#x60;PUT https://gaston.alwaysdata.net/api/reclamos/47/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            &#x60;titulo&#x60;, &#x60;categoria&#x60; y &#x60;estado&#x60;.
+            
+            ### Respuesta esperada
+            &#x60;405 Method Not Allowed&#x60;.
+            
+            ### Tests
+            1. Status code is 405
+            2. Content-Type es JSON
+            3. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">PUT</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">258ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">49B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">3</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">405</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 405</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-4d06c065-f5d5-460a-8111-13d08a3fabe2" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-4d06c065-f5d5-460a-8111-13d08a3fabe2">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-4d06c065-f5d5-460a-8111-13d08a3fabe2" aria-controls="collapseOne">Delete sin autenticar 401</a></h4>
+                            </div>
+            
+                            <div id="requestData-4d06c065-f5d5-460a-8111-13d08a3fabe2" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-4d06c065-f5d5-460a-8111-13d08a3fabe2">
+                                <div class="panel-body">
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">0ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">0B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8"></div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8"></div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-645e85f6-4978-464a-8da7-e21d0f809017" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-645e85f6-4978-464a-8da7-e21d0f809017">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-645e85f6-4978-464a-8da7-e21d0f809017" aria-controls="collapseOne">Delete admin 405 no borra</a></h4>
+                            </div>
+            
+                            <div id="requestData-645e85f6-4978-464a-8da7-e21d0f809017" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-645e85f6-4978-464a-8da7-e21d0f809017">
+                                <div class="panel-body">
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">0ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">0B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8"></div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8"></div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-2a4be884-0160-419f-94d0-b14f3066459c" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-2a4be884-0160-419f-94d0-b14f3066459c">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-2a4be884-0160-419f-94d0-b14f3066459c" aria-controls="collapseOne">Delete residente 405 no borra</a></h4>
+                            </div>
+            
+                            <div id="requestData-2a4be884-0160-419f-94d0-b14f3066459c" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-2a4be884-0160-419f-94d0-b14f3066459c">
+                                <div class="panel-body">
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/47/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/47/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">0ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">0B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8"></div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8"></div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-e535a88e-33e0-40e2-aada-42a00f1ff41e" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-e535a88e-33e0-40e2-aada-42a00f1ff41e">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-e535a88e-33e0-40e2-aada-42a00f1ff41e" aria-controls="collapseOne">GET Reclamo inexistente-404</a></h4>
+                            </div>
+            
+                            <div id="requestData-e535a88e-33e0-40e2-aada-42a00f1ff41e" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-e535a88e-33e0-40e2-aada-42a00f1ff41e">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## GET de un reclamo inexistente (404)
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/reclamos/999999999/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Respuesta esperada
+            &#x60;404 Not Found&#x60;, sin informacion sensible.
+            
+            ### Tests
+            1. Status code is 404
+            2. Content-Type es JSON
+            3. La respuesta de error no expone informacion sensible (trazas, tokens, contrasenas)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/999999999/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/999999999/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">257ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">48B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">404</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 404</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>La respuesta de error no expone informacion sensible</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-64bf2330-e848-4685-b258-51a7b3bad684" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-64bf2330-e848-4685-b258-51a7b3bad684">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-64bf2330-e848-4685-b258-51a7b3bad684" aria-controls="collapseOne">Patch Reclamo inexistente-404</a></h4>
+                            </div>
+            
+                            <div id="requestData-64bf2330-e848-4685-b258-51a7b3bad684" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-64bf2330-e848-4685-b258-51a7b3bad684">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## PATCH de un reclamo inexistente (404)
+            
+            El administrador intenta cambiar el estado de un reclamo que no existe.
+            
+            **Endpoint:** &#x60;PATCH https://gaston.alwaysdata.net/api/reclamos/999999999/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Cuerpo (JSON)
+            &#x60;estado&#x60;: &#x60;archivado&#x60;
+            
+            ### Respuesta esperada
+            &#x60;404 Not Found&#x60;, sin informacion sensible. No se modifica ningun reclamo existente.
+            
+            ### Tests
+            1. Status code is 404
+            2. Content-Type es JSON
+            3. La respuesta de error no expone informacion sensible (trazas, tokens, contrasenas)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">PATCH</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/reclamos/999999999/" target="_blank">https://gaston.alwaysdata.net/api/reclamos/999999999/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">263ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">48B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">404</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 404</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>La respuesta de error no expone informacion sensible</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+        <div class="panel-group" id="collapse-folder-f6732852-8dd1-4cca-b327-19b89e9ba557" role="tablist" aria-multiselectable="true">
+            <div role="tab" id="folderHead-f6732852-8dd1-4cca-b327-19b89e9ba557">
+                <h4 style="font-size: 18px;" class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#folderData-f6732852-8dd1-4cca-b327-19b89e9ba557" aria-controls="collapseOne"><strong>05 Usuarios</strong></a></h4>
+            </div>
+            <br/>
+            <div id="folderData-f6732852-8dd1-4cca-b327-19b89e9ba557" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="folderHead-f6732852-8dd1-4cca-b327-19b89e9ba557">
+                    <div class="panel-group" id="collapse-request-08dd6773-a833-4409-9b22-7a4c2d003494" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-08dd6773-a833-4409-9b22-7a4c2d003494">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-08dd6773-a833-4409-9b22-7a4c2d003494" aria-controls="collapseOne">Get usuarios admin</a></h4>
+                            </div>
+            
+                            <div id="requestData-08dd6773-a833-4409-9b22-7a4c2d003494" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-08dd6773-a833-4409-9b22-7a4c2d003494">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Listar usuarios como admin
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/usuario/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Respuesta esperada
+            &#x60;200 OK&#x60; con la lista de usuarios.
+            
+            ### Tests
+            1. Status code is 200
+            2. Content-Type es JSON
+            3. El cuerpo es una lista (o &#x60;results&#x60; paginado)
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/usuario/" target="_blank">https://gaston.alwaysdata.net/api/usuario/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">262ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">2.66KB</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">200</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 200</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>El cuerpo es una lista</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-982e5a2c-c489-4518-94d0-bda1a6f0809e" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-982e5a2c-c489-4518-94d0-bda1a6f0809e">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-982e5a2c-c489-4518-94d0-bda1a6f0809e" aria-controls="collapseOne">Get usuarios sin autenticacion 401</a></h4>
+                            </div>
+            
+                            <div id="requestData-982e5a2c-c489-4518-94d0-bda1a6f0809e" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-982e5a2c-c489-4518-94d0-bda1a6f0809e">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Listar usuarios sin autenticacion (401)
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/usuario/&#x60; (sin autenticacion)
+            
+            ### Respuesta esperada
+            &#x60;401 Unauthorized&#x60;, sin exponer la lista de usuarios.
+            
+            ### Tests
+            1. Status code is 401
+            2. Content-Type es JSON
+            3. No se expone una lista de usuarios ni informacion sensible
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/usuario/" target="_blank">https://gaston.alwaysdata.net/api/usuario/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">249ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">65B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">401</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 401</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>No se expone la lista de usuarios ni informacion sensible</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-group" id="collapse-request-6936c704-caab-41c5-978b-5757d48bee36" role="tablist" aria-multiselectable="true">
+                        <div class="panel panel-default">
+                            <div class="panel-heading" role="tab" id="requestHead-6936c704-caab-41c5-978b-5757d48bee36">
+                                <h4 class="panel-title"><a data-toggle="collapse" data-parent="#accordion" href="#requestData-6936c704-caab-41c5-978b-5757d48bee36" aria-controls="collapseOne">Get usuarios residente 403</a></h4>
+                            </div>
+            
+                            <div id="requestData-6936c704-caab-41c5-978b-5757d48bee36" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="requestHead-6936c704-caab-41c5-978b-5757d48bee36">
+                                <div class="panel-body">
+                                            <div class="col-md-4">Description</div><div class="col-md-8" style="white-space: pre-wrap;">## Listar usuarios como residente (403)
+            
+            **Endpoint:** &#x60;GET https://gaston.alwaysdata.net/api/usuario/&#x60;
+            **Autenticacion:** Bearer &#x60;[TOKEN REDACTADO]&#x60;
+            
+            ### Respuesta esperada
+            &#x60;403 Forbidden&#x60;: solo el administrador puede listar usuarios.
+            
+            ### Tests
+            1. Status code is 403
+            2. Content-Type es JSON
+            3. No se expone una lista de usuarios ni informacion sensible
+            4. Tiempo de respuesta &lt; 800 ms (script de coleccion)</div>
+                                            <div class="col-md-12">&nbsp;</div>
+            
+                                        <div class="col-md-4">Method</div><div class="col-md-8">GET</div>
+                                        <div class="col-md-4">URL</div><div class="col-md-8"><a href="https://gaston.alwaysdata.net/api/usuario/" target="_blank">https://gaston.alwaysdata.net/api/usuario/</a></div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <div class="col-md-4">Mean time per request</div><div class="col-md-8">252ms</div><br/>
+                                    <div class="col-md-4">Mean size per request</div><div class="col-md-8">63B</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Total passed tests</div><div class="col-md-8">4</div>
+                                    <div class="col-md-4">Total failed tests</div><div class="col-md-8">0</div><br/>
+            
+                                    <div class="col-md-12">&nbsp;</div>
+                                    <br/><div class="col-md-4">Status code</div><div class="col-md-8">403</div><br/>
+            
+                                        <div class="col-md-12">&nbsp;</div>
+                                        <div class="col-md-4">Tests</div>
+            
+                                        <div class="col-md-8">
+                                            <table class="table table-responsive table-condensed">
+                                                <thead><tr><th>Name</th><th>Pass count</th><th>Fail count</th></tr></thead>
+                                                <tbody><tr><td>Tiempo de respuesta &lt; 800 ms</td><td>1</td><td>0</td></tr><tr><td>Status code is 403</td><td>1</td><td>0</td></tr><tr><td>Content-Type es JSON</td><td>1</td><td>0</td></tr><tr><td>No se expone la lista de usuarios ni informacion sensible</td><td>1</td><td>0</td></tr></tbody>
+                                            </table>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
 
+        <br/><h4>Failures</h4>
+
+            <div class="panel-group" id="collapse-failure-0" role="tablist" aria-multiselectable="true">
+                <div class="panel panel-default">
+                    <div class="panel-heading" role="tab" id="failureHead-0">
+                        <h4 class="panel-title">
+                            <a data-toggle="collapse" data-parent="#accordion" href="#failureData-0" aria-controls="collapseOne">
+                                AssertionError: Tiempo de respuesta &lt; 800 ms
+                            </a>
+                        </h4>
+                    </div>
+
+                    <div id="failureData-0" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="failureHead-0">
+                        <div class="panel-body">
+                            <div class="col-md-12">&nbsp;</div>
+                                <div class="col-md-4">Description</div><div class="col-md-8">expected 2898 to be below 800</div><br/>
+
+                            <div class="col-md-4">Location</div><div class="col-md-8">assertion:0 in test-script</div><br/>
+                            <div class="col-md-4">Request</div><div class="col-md-8">
+                                <a href="#collapse-request-8e7d07ce-f828-449d-b9bd-b950ae62da08">Login residente 1</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-group" id="collapse-failure-1" role="tablist" aria-multiselectable="true">
+                <div class="panel panel-default">
+                    <div class="panel-heading" role="tab" id="failureHead-1">
+                        <h4 class="panel-title">
+                            <a data-toggle="collapse" data-parent="#accordion" href="#failureData-1" aria-controls="collapseOne">
+                                AssertionError: Tiempo de respuesta &lt; 800 ms
+                            </a>
+                        </h4>
+                    </div>
+
+                    <div id="failureData-1" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="failureHead-1">
+                        <div class="panel-body">
+                            <div class="col-md-12">&nbsp;</div>
+                                <div class="col-md-4">Description</div><div class="col-md-8">expected 2891 to be below 800</div><br/>
+
+                            <div class="col-md-4">Location</div><div class="col-md-8">assertion:0 in test-script</div><br/>
+                            <div class="col-md-4">Request</div><div class="col-md-8">
+                                <a href="#collapse-request-f35059ae-5d5c-4c0b-a05f-e2ed6a6b3a03">Login residente 2</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-group" id="collapse-failure-2" role="tablist" aria-multiselectable="true">
+                <div class="panel panel-default">
+                    <div class="panel-heading" role="tab" id="failureHead-2">
+                        <h4 class="panel-title">
+                            <a data-toggle="collapse" data-parent="#accordion" href="#failureData-2" aria-controls="collapseOne">
+                                AssertionError: Tiempo de respuesta &lt; 800 ms
+                            </a>
+                        </h4>
+                    </div>
+
+                    <div id="failureData-2" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="failureHead-2">
+                        <div class="panel-body">
+                            <div class="col-md-12">&nbsp;</div>
+                                <div class="col-md-4">Description</div><div class="col-md-8">expected 3039 to be below 800</div><br/>
+
+                            <div class="col-md-4">Location</div><div class="col-md-8">assertion:0 in test-script</div><br/>
+                            <div class="col-md-4">Request</div><div class="col-md-8">
+                                <a href="#collapse-request-c7999cf9-0e7f-4cd4-be6e-ee457e319350">Login admin</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-group" id="collapse-failure-3" role="tablist" aria-multiselectable="true">
+                <div class="panel panel-default">
+                    <div class="panel-heading" role="tab" id="failureHead-3">
+                        <h4 class="panel-title">
+                            <a data-toggle="collapse" data-parent="#accordion" href="#failureData-3" aria-controls="collapseOne">
+                                AssertionError: Tiempo de respuesta &lt; 800 ms
+                            </a>
+                        </h4>
+                    </div>
+
+                    <div id="failureData-3" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="failureHead-3">
+                        <div class="panel-body">
+                            <div class="col-md-12">&nbsp;</div>
+                                <div class="col-md-4">Description</div><div class="col-md-8">expected 3801 to be below 800</div><br/>
+
+                            <div class="col-md-4">Location</div><div class="col-md-8">assertion:0 in test-script</div><br/>
+                            <div class="col-md-4">Request</div><div class="col-md-8">
+                                <a href="#collapse-request-081dfe30-0eae-4d5d-a531-a79f01220d69">Login no autorizado-401</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-group" id="collapse-failure-4" role="tablist" aria-multiselectable="true">
+                <div class="panel panel-default">
+                    <div class="panel-heading" role="tab" id="failureHead-4">
+                        <h4 class="panel-title">
+                            <a data-toggle="collapse" data-parent="#accordion" href="#failureData-4" aria-controls="collapseOne">
+                                AssertionError: Tiempo de respuesta &lt; 800 ms
+                            </a>
+                        </h4>
+                    </div>
+
+                    <div id="failureData-4" class="panel-collapse collapse in" role="tabpanel" aria-labelledby="failureHead-4">
+                        <div class="panel-body">
+                            <div class="col-md-12">&nbsp;</div>
+                                <div class="col-md-4">Description</div><div class="col-md-8">expected 1120 to be below 800</div><br/>
+
+                            <div class="col-md-4">Location</div><div class="col-md-8">assertion:0 in test-script</div><br/>
+                            <div class="col-md-4">Request</div><div class="col-md-8">
+                                <a href="#collapse-request-c23e5b83-9cf4-473c-a86f-3300131ffdc1">Obtener reclamo creado</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
   </div>
 </body>
 </html>
+
 
