@@ -145,7 +145,7 @@ public class DetalleReclamoActivity extends AppCompatActivity {
                     finish();
 
                 } else {
-                Toast.makeText(DetalleReclamoActivity.this, "Error al actualizar (HTTPS " + response.code() + ")", Toast.LENGTH_SHORT).show();
+                Toast.makeText(DetalleReclamoActivity.this, "Error al actualizar (HTTP " + response.code() + ")", Toast.LENGTH_SHORT).show();
                  }
             }
 

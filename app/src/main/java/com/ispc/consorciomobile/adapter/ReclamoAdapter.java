@@ -16,7 +16,7 @@ import com.ispc.consorciomobile.R;
 import com.ispc.consorciomobile.model.Reclamo;
 
 import java.util.List;
-
+import androidx.recyclerview.widget.DiffUtil;
 public class ReclamoAdapter extends RecyclerView.Adapter<ReclamoAdapter.ReclamoViewHolder> {
 
     private Context context;
@@ -103,10 +103,54 @@ public class ReclamoAdapter extends RecyclerView.Adapter<ReclamoAdapter.ReclamoV
         tvEstado.setBackgroundColor(colorFondo);
     }
 
+    public void actualizarLista(List<Reclamo> nuevosReclamos) {
+
+        DiffUtil.DiffResult resultado = DiffUtil.calculateDiff(
+                new DiffUtil.Callback() {
+
+                    @Override
+                    public int getOldListSize() {
+                        return listaReclamos.size();
+                    }
+
+                    @Override
+                    public int getNewListSize() {
+                        return nuevosReclamos.size();
+                    }
+
+                    @Override
+                    public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
+                        return listaReclamos.get(oldItemPosition).getId()
+                                == nuevosReclamos.get(newItemPosition).getId();
+                    }
+
+                    @Override
+                    public boolean areContentsTheSame(int oldPosition, int newPosition) {
+
+                        Reclamo anterior = listaReclamos.get(oldPosition);
+                        Reclamo nuevo = nuevosReclamos.get(newPosition);
+
+                        return anterior.getTitulo().equals(nuevo.getTitulo())
+                                && anterior.getDescripcion().equals(nuevo.getDescripcion())
+                                && anterior.getCategoria().equals(nuevo.getCategoria())
+                                && anterior.getEstado().equals(nuevo.getEstado())
+                                && anterior.getFechaCreacion().equals(nuevo.getFechaCreacion());
+                    }
+
+                }
+        );
+
+        listaReclamos.clear();
+        listaReclamos.addAll(nuevosReclamos);
+
+        resultado.dispatchUpdatesTo(this);
+    }
+
     @Override
     public int getItemCount() {
         return listaReclamos != null ? listaReclamos.size() : 0;
     }
+
 
     public static class ReclamoViewHolder extends RecyclerView.ViewHolder {
         TextView tvTitulo, tvDescripcion, tvEstado, tvFecha, tvCategoria;
