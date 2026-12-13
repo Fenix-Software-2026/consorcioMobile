@@ -16,6 +16,8 @@ import com.ispc.consorciomobile.R;
 import com.ispc.consorciomobile.model.Reclamo;
 
 import java.util.List;
+import java.util.Objects;
+
 import androidx.recyclerview.widget.DiffUtil;
 public class ReclamoAdapter extends RecyclerView.Adapter<ReclamoAdapter.ReclamoViewHolder> {
 
@@ -130,11 +132,11 @@ public class ReclamoAdapter extends RecyclerView.Adapter<ReclamoAdapter.ReclamoV
                         Reclamo anterior = listaReclamos.get(oldPosition);
                         Reclamo nuevo = nuevosReclamos.get(newPosition);
 
-                        return anterior.getTitulo().equals(nuevo.getTitulo())
-                                && anterior.getDescripcion().equals(nuevo.getDescripcion())
-                                && anterior.getCategoria().equals(nuevo.getCategoria())
-                                && anterior.getEstado().equals(nuevo.getEstado())
-                                && anterior.getFechaCreacion().equals(nuevo.getFechaCreacion());
+                        return Objects.equals(anterior.getTitulo(), nuevo.getTitulo())
+                                && Objects.equals(anterior.getDescripcion(), nuevo.getDescripcion())
+                                && Objects.equals(anterior.getCategoria(), nuevo.getCategoria())
+                                && Objects.equals(anterior.getEstado(), nuevo.getEstado())
+                                && Objects.equals(anterior.getFechaCreacion(), nuevo.getFechaCreacion());
                     }
 
                 }

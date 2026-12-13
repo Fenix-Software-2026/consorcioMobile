@@ -90,8 +90,8 @@ public class CrearReclamoActivity extends AppCompatActivity {
         String categoria = spCategoriaCrearReclamo.getSelectedItem().toString();
         String descripcion = etDescripcionCrearReclamo.getText().toString().trim();
 
-        if (titulo.isEmpty() || descripcion.isEmpty()) {
-            Toast.makeText(this, "Por favor completá todos los campos", Toast.LENGTH_SHORT).show();
+        if (!ReclamoValidador.tituloValido(titulo) || !ReclamoValidador.descripcionValida(descripcion)) {
+            Toast.makeText(this, "Título: 5 a 100 caracteres. Descripción: 20 a 500.", Toast.LENGTH_SHORT).show();
             return;
         }
 

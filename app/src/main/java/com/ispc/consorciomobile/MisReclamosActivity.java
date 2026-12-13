@@ -100,9 +100,7 @@ public class MisReclamosActivity extends AppCompatActivity {
             }
         });
 
-        viewModel.getIsLoading().observe(this, cargando -> {
 
-        });
     }
 
     @Override
