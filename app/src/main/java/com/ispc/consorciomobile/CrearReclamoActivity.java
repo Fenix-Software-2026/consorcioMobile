@@ -22,6 +22,8 @@ import com.ispc.consorciomobile.network.RetrofitClient;
 
 public class CrearReclamoActivity extends AppCompatActivity {
     private static final String TAG = "CREAR_RECLAMO";
+    // Controla que no se envíen solicitudes duplicadas.
+    private boolean enviando = false;
 
     Button btnCrearReclamo;
     Button btnCancelarReclamo;
@@ -77,20 +79,19 @@ public class CrearReclamoActivity extends AppCompatActivity {
         btnCancelarReclamo.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(CrearReclamoActivity.this, MisReclamosActivity.class);
-                startActivity(intent);
                 finish();
             }
         });
     }
 
     private void enviarReclamo() {
+
         String titulo = etTituloCrearReclamo.getText().toString().trim();
         String categoria = spCategoriaCrearReclamo.getSelectedItem().toString();
         String descripcion = etDescripcionCrearReclamo.getText().toString().trim();
 
-        if (titulo.isEmpty() || descripcion.isEmpty()) {
-            Toast.makeText(this, "Por favor completá todos los campos", Toast.LENGTH_SHORT).show();
+        if (!ReclamoValidador.tituloValido(titulo) || !ReclamoValidador.descripcionValida(descripcion)) {
+            Toast.makeText(this, "Título: 5 a 100 caracteres. Descripción: 20 a 500.", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -98,6 +99,10 @@ public class CrearReclamoActivity extends AppCompatActivity {
             Toast.makeText(this, "Por favor elegí una categoría válida", Toast.LENGTH_SHORT).show();
             return;
         }
+
+        if (enviando) return;
+        enviando = true;
+        btnCrearReclamo.setEnabled(false);
 
         String categoriaKey = obtenerClaveCategoria(categoria);
 
@@ -109,29 +114,35 @@ public class CrearReclamoActivity extends AppCompatActivity {
         ApiService apiService = RetrofitClient.getRetrofitInstance().create(ApiService.class);
 
         apiService.crearReclamo(nuevoReclamo).enqueue(new Callback<Reclamo>() {
+
+            // Procesa la respuesta HTTP y diferencia las operaciones exitosas
+            // de los errores devueltos por el servidor.
             @Override
             public void onResponse(Call<Reclamo> call, Response<Reclamo> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     Toast.makeText(CrearReclamoActivity.this, "¡Reclamo creado con éxito!", Toast.LENGTH_SHORT).show();
-
-                    Intent intent = new Intent(CrearReclamoActivity.this, MisReclamosActivity.class);
-                    startActivity(intent);
+                    setResult(RESULT_OK);
                     finish();
                 } else {
+                    enviando = false;
+                    btnCrearReclamo.setEnabled(true);
                     try {
+
                         String errorBody = response.errorBody() != null ? response.errorBody().string() : "Sin cuerpo";
-                        Log.e(TAG, "Error HTTP 400 detalle: " + errorBody);
-                        Toast.makeText(CrearReclamoActivity.this, "Error 400: " + errorBody, Toast.LENGTH_LONG).show();
+                        Log.e(TAG, "Error HTTP " + response.code() + ":" + errorBody);
+                        Toast.makeText(CrearReclamoActivity.this, "Error HTTP " + response.code(), Toast.LENGTH_LONG).show();
                     } catch (Exception e) {
-                        e.printStackTrace();
+                        Log.e(TAG, "Error al procesar la respuesta HTTP", e);
                     }
                 }
             }
 
             @Override
             public void onFailure(Call<Reclamo> call, Throwable t) {
-                Log.e(TAG, "Falla de red: " + t.getMessage());
-                Toast.makeText(CrearReclamoActivity.this, "Fallo de conexión: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                enviando = false;
+                btnCrearReclamo.setEnabled(true);
+                Log.e(TAG, "Falla de red", t);
+                Toast.makeText(CrearReclamoActivity.this, "No se pudo conectar con el servidor, verifica tu conexión", Toast.LENGTH_LONG).show();
             }
         });
     }

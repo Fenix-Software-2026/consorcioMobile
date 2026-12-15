@@ -1,0 +1,1837 @@
+{
+  "info": {
+    "_postman_id": "8ef40d7e-d447-4916-9b30-788490530cf8",
+    "name": "Reclamos",
+    "description": "# Suite de pruebas - API de Reclamos\n\nVerifica el contrato de la API REST de reclamos (metodo HTTP + endpoint + payload -> codigo de estado + cuerpo).\n\n## Estructura\n\n1. **01 Auth**: logins de residente 1, residente 2 y admin (guardan cada token) y login no autorizado.\n    \n2. **02 Reclamos - flujo**: crear -> consultar -> listar -> modificar estado. Guarda `reclamoId`.\n    \n3. **03 Validaciones 400**: payloads vacios o invalidos.\n    \n4. **04 Permisos y seguridad**: 401/403/404/405 segun rol, IDOR y borrados no permitidos.\n    \n5. **05 Usuarios**: listado de usuarios (admin).\n    \n\n## Variables\n\n| Alcance | Variable | Uso |\n| --- | --- | --- |\n| Entorno | `baseUrl` | URL base de la API, terminada en `/` |\n| Entorno | `residente1_user`, `residente1_password`, `residente2_user`, `residente2_password`, `admin_user`, `admin_password` | Credenciales por ambiente |\n| Coleccion | `recursoBase` | Constante de la suite: recurso base del endpoint (`reclamos`). Uso: `{{baseUrl}}{{recursoBase}}/` |\n| Coleccion | `token_residente`, `token_residente2`, `token_admin` | Tokens independientes; cada login guarda solo el suyo |\n| Coleccion | `reclamoId` | Id del reclamo creado, usado por las requests siguientes |\n| Coleccion | `reclamoTitulo`, `reclamoCategoria`, `reclamoEstado` | Valores de referencia del reclamo (se guardan al crearlo; `reclamoEstado` se actualiza tras el PATCH del admin) para verificar que no cambian |\n\n## Ejecucion\n\nEjecutar la coleccion en orden (Runner). Primero se hacen los 3 logins, asi los 3 tokens quedan disponibles a la vez. Cada request usa solo el token que necesita.\n\n## Validaciones\n\n- Estado HTTP en cada request.\n    \n- Contrato del cuerpo (campos y tipos) cuando hay JSON.\n    \n- Cabecera Content-Type.\n    \n- Tiempo de respuesta < 800 ms (script a nivel de coleccion).\n    \n- Efecto lateral: el reclamo creado se consulta despues por id; en pruebas de rechazo (403/405/401) se verifica que sigue existiendo y sin cambios.\n\n- Las respuestas de error no deben exponer informacion sensible (trazas, tokens, contrasenas).\n    \n- Los POST/PATCH/PUT con cuerpo JSON envian `Content-Type: application/json`.\n    \n\n## Fuera de alcance (no probado)\n\n- Filtros por estado y categoría, paginación e historial (RF06/RF07): no implementados.\n    \n- Secuencia fija de estados (CA-09.2): transición libre, pendiente de definición.\n    \n\n## Reglas cubiertas\n\n- Residente: POST y GET propios; PATCH 403, PUT 405, DELETE 405.\n    \n- Admin: GET todos y PATCH de estado; POST 403, PUT 405, DELETE 405; en un PATCH con campos de solo lectura la API responde 200 y los ignora.\n\n- Usuarios: GET `usuario/` admin 200, residente 403, sin autenticacion 401.\n\n- Reclamo inexistente: GET y PATCH responden 404.\n\nNota: la suite es de solo lectura sobre produccion salvo el reclamo de prueba que crea el flujo; no se ejecuta DELETE ni PUT exitosos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58589683",
+    "_collection_link": "https://go.postman.co/collection/58589683-8ef40d7e-d447-4916-9b30-788490530cf8?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 Auth",
+      "item": [
+        {
+          "name": "Login residente 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El cuerpo incluye el token access\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.access).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set(\"token_residente\", pm.response.json().access);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{residente1_user}}\",\n    \"password\": \"{{residente1_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}login/",
+              "host": [
+                "{{baseUrl}}login"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Login residente 1\n\nInicia sesion con el residente 1 y guarda su token en `token_residente`.\n\n**Endpoint:** `POST {{baseUrl}}login/` (sin autenticacion)\n**Credenciales:** variables de entorno `residente1_user` y `residente1_password`.\n\n### Respuesta esperada\n`200 OK`, JSON con el campo `access` (token).\n\n### Tests\n1. Status code is 200\n2. Content-Type es JSON\n3. El cuerpo incluye `access` (string no vacio)\n4. Tiempo de respuesta < 800 ms (script de coleccion)\n\nEfecto: setea `token_residente` sin tocar los tokens de los otros usuarios."
+          },
+          "response": []
+        },
+        {
+          "name": "Login residente 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El cuerpo incluye el token access\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.access).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set(\"token_residente2\", pm.response.json().access);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{residente2_user}}\",\n    \"password\": \"{{residente2_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}login/",
+              "host": [
+                "{{baseUrl}}login"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Login residente 2\n\nInicia sesion con el residente 2 y guarda su token en `token_residente2`. Se usa para probar aislamiento de datos entre residentes.\n\n**Endpoint:** `POST {{baseUrl}}login/` (sin autenticacion)\n**Credenciales:** variables de entorno `residente2_user` y `residente2_password`.\n\n### Respuesta esperada\n`200 OK`, JSON con el campo `access` (token).\n\n### Tests\n1. Status code is 200\n2. Content-Type es JSON\n3. El cuerpo incluye `access` (string no vacio)\n4. Tiempo de respuesta < 800 ms (script de coleccion)\n\nEfecto: setea `token_residente2` sin tocar los otros tokens."
+          },
+          "response": []
+        },
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login Admin exitoso (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El cuerpo incluye el token access\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.access).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set(\"token_admin\", pm.response.json().access);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{admin_user}}\",\n    \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}login/",
+              "host": [
+                "{{baseUrl}}login"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Login admin\n\nInicia sesion con el administrador y guarda su token en `token_admin`.\n\n**Endpoint:** `POST {{baseUrl}}login/` (sin autenticacion)\n**Credenciales:** variables de entorno `admin_user` y `admin_password`.\n\n### Respuesta esperada\n`200 OK`, JSON con el campo `access` (token).\n\n### Tests\n1. Login Admin exitoso (200)\n2. Content-Type es JSON\n3. El cuerpo incluye `access` (string no vacio)\n4. Tiempo de respuesta < 800 ms (script de coleccion)\n\nEfecto: setea `token_admin` sin tocar los tokens de los residentes."
+          },
+          "response": []
+        },
+        {
+          "name": "Login no autorizado-401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"No se devuelve token\", function () {",
+                  "    let json = {};",
+                  "    try { json = pm.response.json(); } catch (e) {}",
+                  "    pm.expect(json).to.not.have.property(\"access\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"entrarsin\",\n    \"password\": \"autorizacion\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}login/",
+              "host": [
+                "{{baseUrl}}login"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Login no autorizado (401)\n\nPrueba negativa del login: credenciales no registradas deben ser rechazadas.\n\n**Endpoint:** `POST {{baseUrl}}login/` (sin autenticacion)\n\n### Cuerpo (JSON)\n- `username`: usuario inexistente\n- `password`: contrasena invalida\n\n### Respuesta esperada\n`401 Unauthorized`, sin token.\n\n### Tests\n1. Status code is 401\n2. No se devuelve token `access` (si hay cuerpo JSON)\n3. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Reclamos - flujo",
+      "item": [
+        {
+          "name": "Crear reclamo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El cuerpo cumple el contrato del reclamo\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r).to.have.property(\"id\");",
+                  "    pm.expect(r.titulo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(r.descripcion).to.be.a(\"string\");",
+                  "    pm.expect(r.categoria).to.be.a(\"string\");",
+                  "    pm.expect(r.estado).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Los datos devueltos coinciden con los enviados\", function () {",
+                  "    const r = pm.response.json();",
+                  "    const sent = JSON.parse(pm.request.body.raw);",
+                  "    pm.expect(r.titulo).to.eql(sent.titulo);",
+                  "    pm.expect(r.categoria).to.eql(sent.categoria);",
+                  "});",
+                  "",
+                  "pm.test(\"Estado inicial pendiente\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"pendiente\");",
+                  "});",
+                  "pm.test(\"fecha_creacion es una fecha valida, no futura y de maximo 24 horas de antiguedad\", function () {",
+                  "    const raw = pm.response.json().fecha_creacion;",
+                  "    pm.expect(raw, \"fecha_creacion presente\").to.be.a(\"string\");",
+                  "    const f = new Date(raw).getTime();",
+                  "    pm.expect(Number.isNaN(f), \"fecha valida\").to.be.false;",
+                  "    const diff = Date.now() - f;",
+                  "    // tolerancia de 5 minutos por diferencia de relojes cliente/servidor",
+                  "    pm.expect(diff, \"no es futura\").to.be.at.least(-5 * 60 * 1000);",
+                  "    pm.expect(diff, \"antiguedad maxima 24 h\").to.be.at.most(24 * 3600 * 1000);",
+                  "});",
+                  "pm.test(\"Vinculado a usuario y unidad\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.usuario).to.be.a(\"number\");",
+                  "    pm.expect(r.unidad).to.be.a(\"number\");",
+                  "});",
+                  "",
+                  "// Encadenamiento: el id se propaga a los siguientes requests",
+                  "if (pm.response.code === 201) {",
+                  "    const creado = pm.response.json();",
+                  "    pm.collectionVariables.set(\"reclamoId\", creado.id);",
+                  "    // valores de referencia para las pruebas posteriores (sin hardcodear)",
+                  "    pm.collectionVariables.set(\"reclamoTitulo\", creado.titulo);",
+                  "    pm.collectionVariables.set(\"reclamoCategoria\", creado.categoria);",
+                  "    pm.collectionVariables.set(\"reclamoEstado\", creado.estado);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Reclamo de Prueba 1000\",\n    \"descripcion\": \"la vecina se compro un parlante nuevo\",\n    \"categoria\": \"ruidos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Crear reclamo\n\nPaso 1 del flujo: el residente 1 crea un reclamo. Guarda su id en `reclamoId` para las requests siguientes.\n\n**Endpoint:** `POST {{baseUrl}}{{recursoBase}}/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Cuerpo (JSON)\n- `titulo`, `descripcion`, `categoria` (por ejemplo `ruidos`)\n\n### Respuesta esperada\n`201 Created` con el reclamo creado (id asignado por el servidor).\n\n### Tests\n1. Status code is 201\n2. Content-Type es JSON\n3. Contrato: `id`, `titulo`, `descripcion`, `categoria` y `estado` presentes y con tipo correcto\n4. Los datos devueltos coinciden con los enviados\n5. Tiempo de respuesta < 800 ms (script de coleccion)\n\n6. `fecha_creacion` es una fecha valida, no futura y con antiguedad maxima de 24 horas\n\nEfecto: setea `reclamoId`, `reclamoTitulo`, `reclamoCategoria` y `reclamoEstado`. Header `Content-Type: application/json`."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener reclamo creado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El reclamo existe y coincide con el creado\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(String(r.id)).to.eql(String(pm.collectionVariables.get(\"reclamoId\")));",
+                  "    pm.expect(r.titulo).to.eql(pm.collectionVariables.get(\"reclamoTitulo\"));",
+                  "    pm.expect(r.categoria).to.eql(pm.collectionVariables.get(\"reclamoCategoria\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Obtener reclamo creado\n\nPaso 2 del flujo: verifica el efecto lateral de la creacion consultando el reclamo por id.\n\n**Endpoint:** `GET {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Respuesta esperada\n`200 OK` con el reclamo creado.\n\n### Tests\n1. Status code is 200\n2. Content-Type es JSON\n3. El `id` devuelto coincide con `reclamoId`\n4. El titulo coincide con el creado\n5. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Reclamos residente 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const list = Array.isArray(body) ? body : body.results;",
+                  "",
+                  "pm.test(\"El cuerpo es una lista\", function () {",
+                  "    pm.expect(list).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"La lista contiene el reclamo creado\", function () {",
+                  "    const id = String(pm.collectionVariables.get(\"reclamoId\"));",
+                  "    pm.expect(list.some(function (r) { return String(r.id) === id; })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Listar reclamos del residente 1\n\n**Endpoint:** `GET {{baseUrl}}{{recursoBase}}/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Respuesta esperada\n`200 OK` con la lista de reclamos del propio residente, que incluye el reclamo creado.\n\n### Tests\n1. Status code is 200\n2. Content-Type es JSON\n3. El cuerpo es una lista (o `results` paginado)\n4. La lista contiene el reclamo `reclamoId`\n5. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get reclamos admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El cuerpo es una lista\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(Array.isArray(body) ? body : body.results).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"La lista contiene el reclamo creado\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const list = Array.isArray(body) ? body : body.results;",
+                  "    pm.expect(list.some(function (r) { return String(r.id) === String(pm.collectionVariables.get(\"reclamoId\")); })).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Listar reclamos como admin\n\n**Endpoint:** `GET {{baseUrl}}{{recursoBase}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Respuesta esperada\n`200 OK` con la lista de reclamos.\n\n### Tests\n1. Status code is 200\n2. Content-Type es JSON\n3. El cuerpo es una lista (o `results` paginado)\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Patch reclamos admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El estado quedo archivado\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"archivado\");",
+                  "});",
+                  "",
+                  "pm.test(\"El reclamo es el mismo (reclamoId)\", function () {",
+                  "    pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get(\"reclamoId\")));",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set(\"reclamoEstado\", pm.response.json().estado);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"estado\": \"archivado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Cambiar estado del reclamo (admin)\n\nUltimo paso del flujo: el administrador archiva el reclamo creado.\n\n**Endpoint:** `PATCH {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Cuerpo (JSON)\n- `estado`: `archivado`\n\n### Respuesta esperada\n`200 OK` con el reclamo actualizado.\n\n### Tests\n1. Status code is 200\n2. Content-Type es JSON\n3. `estado` devuelto es `archivado`\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Validaciones 400",
+      "item": [
+        {
+          "name": "Crear reclamo vacio 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El cuerpo describe el error\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Crear reclamo vacio (400)\n\nPrueba negativa: crear un reclamo sin los campos requeridos.\n\n**Endpoint:** `POST {{baseUrl}}{{recursoBase}}/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Cuerpo (JSON)\nJSON vacio `{}`, sin `titulo`, `descripcion` ni `categoria`.\n\n### Respuesta esperada\n`400 Bad Request` con detalle de validacion.\n\n### Tests\n1. Status code is 400\n2. Content-Type es JSON\n3. El cuerpo describe el error (objeto no vacio)\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Crear reclamo invalido 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El error indica el campo categoria\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"categoria\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Reclamo prueba\",\n    \"descripcion\": \"Texto\",\n    \"categoria\": \"id_invalido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Crear reclamo invalido (400)\n\nPrueba negativa: categoria que no existe.\n\n**Endpoint:** `POST {{baseUrl}}{{recursoBase}}/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Cuerpo (JSON)\n`titulo` y `descripcion` validos, `categoria`: `id_invalido`.\n\n### Respuesta esperada\n`400 Bad Request`.\n\n### Tests\n1. Status code is 400\n2. Content-Type es JSON\n3. El error menciona el campo `categoria`\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Patch reclamos admin vacio 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El error indica el campo estado\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"estado\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"estado\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Cambiar estado vacio (400)\n\nPrueba negativa: el administrador envia un estado vacio.\n\n**Endpoint:** `PATCH {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Cuerpo (JSON)\n`estado`: `\"\"`\n\n### Respuesta esperada\n`400 Bad Request`.\n\n### Tests\n1. Status code is 400\n2. Content-Type es JSON\n3. El error indica el campo `estado`\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Patch reclamos admin peticion incorrecta 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El error indica el campo estado\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"estado\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"estado\": \"dalequeva\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Cambiar estado invalido (400)\n\nPrueba negativa: el administrador envia un estado que no existe.\n\n**Endpoint:** `PATCH {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Cuerpo (JSON)\n`estado`: `dalequeva`\n\n### Respuesta esperada\n`400 Bad Request`.\n\n### Tests\n1. Status code is 400\n2. Content-Type es JSON\n3. El error indica el campo `estado`\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Patch reclamos admin campo no permitido 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 (campo ignorado)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "",
+                  "pm.test(\"Los campos de solo lectura permanecen sin cambios\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(String(r.id)).to.eql(String(pm.collectionVariables.get(\"reclamoId\")));",
+                  "    pm.expect(r.titulo).to.eql(pm.collectionVariables.get(\"reclamoTitulo\"));",
+                  "    pm.expect(r.categoria).to.eql(pm.collectionVariables.get(\"reclamoCategoria\"));",
+                  "    pm.expect(r.categoria).to.not.eql(\"electricidad\");",
+                  "    pm.expect(r.estado).to.eql(pm.collectionVariables.get(\"reclamoEstado\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"categoria\": \"electricidad\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Modificar campo no permitido (200)\n\nEl admin envia `categoria`, un campo de solo lectura. La API responde `200 OK` (no devuelve error) e ignora ese campo: titulo, categoria y estado permanecen sin cambios.\n\n**Endpoint:** `PATCH {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`  \n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Cuerpo (JSON)\n\n`categoria`: `electricidad`\n\n### Respuesta esperada.\n\n200\n\n### Tests\n\n1. Status code is 200\n    \n2. Content-Type es JSON\n    \n3. Titulo, categoria y estado permanecen sin cambios (valores guardados en `reclamoTitulo`, `reclamoCategoria`, `reclamoEstado`)\n    \n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 Permisos y seguridad",
+      "item": [
+        {
+          "name": "GET Reclamos sin autorizacion-401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"No se expone la lista de reclamos\", function () {",
+                  "    let body = {};",
+                  "    try { body = pm.response.json(); } catch (e) {}",
+                  "    pm.expect(Array.isArray(body)).to.be.false;",
+                  "    pm.expect(body).to.not.have.property(\"results\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Listar reclamos sin autorizacion (401)\n\nPrueba negativa: consulta sin token.\n\n**Endpoint:** `GET {{baseUrl}}{{recursoBase}}/` (sin autenticacion)\n\n### Respuesta esperada\n`401 Unauthorized`.\n\n### Tests\n1. Status code is 401\n2. La respuesta no expone una lista de reclamos\n3. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Crear reclamo admin-403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"No se creo un reclamo (sin id en la respuesta)\", function () {",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"id\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Reclamo de Prueba admin\",\n    \"categoria\": \"ruidos\",\n    \"estado\": \"pendiente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Crear reclamo como admin (403)\n\nPrueba de permisos: el administrador no debe poder crear reclamos.\n\n**Endpoint:** `POST {{baseUrl}}{{recursoBase}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Cuerpo (JSON)\n`titulo`, `categoria` y `estado`.\n\n### Respuesta esperada\n`403 Forbidden`.\n\n### Tests\n1. Status code is 403\n2. Content-Type es JSON\n3. La respuesta no contiene `id` (no se creo ningun reclamo)\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Reclamos residente 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const list = Array.isArray(body) ? body : body.results;",
+                  "",
+                  "pm.test(\"El cuerpo es una lista\", function () {",
+                  "    pm.expect(list).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"No contiene el reclamo del residente 1\", function () {",
+                  "    const id = String(pm.collectionVariables.get(\"reclamoId\"));",
+                  "    pm.expect(list.some(function (r) { return String(r.id) === id; })).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente2}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Listar reclamos del residente 2\n\nVerifica el aislamiento de datos: el residente 2 no debe ver el reclamo del residente 1.\n\n**Endpoint:** `GET {{baseUrl}}{{recursoBase}}/`\n**Autenticacion:** Bearer `{{token_residente2}}`\n\n### Respuesta esperada\n`200 OK` con la lista propia del residente 2.\n\n### Tests\n1. Status code is 200\n2. Content-Type es JSON\n3. El cuerpo es una lista (o `results` paginado)\n4. La lista NO contiene el reclamo `reclamoId` del residente 1\n5. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "IDOR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"No se exponen datos del reclamo\", function () {",
+                  "    let body = {};",
+                  "    try { body = pm.response.json(); } catch (e) {}",
+                  "    pm.expect(body).to.not.have.property(\"titulo\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente2}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Prueba IDOR\n\nVerifica que un residente no pueda ver el reclamo de otro usuario accediendo por su id.\n\n**Endpoint:** `GET {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_residente2}}` (el reclamo pertenece al residente 1)\n\n### Respuesta esperada\n`404 Not Found`.\n\n### Tests\n1. Status code is 404\n2. El cuerpo no expone los datos del reclamo\n3. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Put reclamo residente 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 405\", function () {",
+                  "    pm.response.to.have.status(405);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Reclamo de Prueba 5000\",\n    \"descripcion\": \"la vecina se compro un parlante nuevo\",\n    \"categoria\": \"ruidos\",\n    \"estado\": \"pendiente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## PUT reclamo como residente (no permitido)\n\nUn residente intenta reemplazar completamente (PUT) un reclamo.\n\n**Endpoint:** `PUT {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Respuesta esperada\n`405 Method Not Allowed`: PUT no esta permitido para ningun rol.\n\n### Tests\n1. Status code is 405\n2. Content-Type es JSON\n3. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Patch reclamo residente 403 no cambia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta de error no expone informacion sensible\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.match(/traceback|stack ?trace|exception|password|secret|eyJ[A-Za-z0-9_-]{10,}/i);",
+                  "});",
+                  "",
+                  "// Efecto lateral: el reclamo no fue modificado (done garantiza que Newman registre la asercion)",
+                  "pm.test(\"El reclamo no fue modificado\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.variables.replaceIn(\"{{baseUrl}}{{recursoBase}}/{{reclamoId}}/\"),",
+                  "        method: \"GET\",",
+                  "        header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token_residente\") }",
+                  "    }, function (err, res) {",
+                  "        try {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.code).to.eql(200);",
+                  "            pm.expect(res.json().titulo).to.eql(pm.collectionVariables.get(\"reclamoTitulo\"));",
+                  "            done();",
+                  "        } catch (e) { done(e); }",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Reclamo de Prueba 2000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## PATCH reclamo como residente (prohibido)\n\nUn residente intenta cambiar el titulo; solo el administrador puede modificar el estado. La API responde 403 y el reclamo no cambia.\n\n**Endpoint:** `PATCH {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Cuerpo (JSON)\n`titulo`: \"Reclamo de Prueba 2000\"\n\n### Respuesta esperada\n`403 Forbidden`.\n\n### Tests\n1. Status code is 403\n2. Content-Type es JSON\n3. Efecto lateral: un GET posterior (residente) responde 200 y el titulo no es el enviado\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Put reclamo admin 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 405\", function () {",
+                  "    pm.response.to.have.status(405);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Reclamo de Prueba admin\",\n    \"categoria\": \"ruidos\",\n    \"estado\": \"pendiente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## PUT reclamo como admin (no permitido)\n\nEl administrador intenta reemplazar el reclamo con PUT; el metodo no esta permitido para ningun rol.\n\n**Endpoint:** `PUT {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Cuerpo (JSON)\n`titulo`, `categoria` y `estado`.\n\n### Respuesta esperada\n`405 Method Not Allowed`.\n\n### Tests\n1. Status code is 405\n2. Content-Type es JSON\n3. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete sin autenticar 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "// Verificacion de efecto lateral: el reclamo no fue borrado",
+                  "pm.test(\"La respuesta de error no expone informacion sensible\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.match(/traceback|stack ?trace|exception|password|secret|eyJ[A-Za-z0-9_-]{10,}/i);",
+                  "});",
+                  "",
+                  "pm.test(\"El reclamo sigue existiendo\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.variables.replaceIn(\"{{baseUrl}}{{recursoBase}}/{{reclamoId}}/\"),",
+                  "        method: \"GET\",",
+                  "        header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token_admin\") }",
+                  "    }, function (err, res) {",
+                  "        try {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.code).to.eql(200);",
+                  "            pm.expect(String(res.json().id)).to.eql(String(pm.collectionVariables.get(\"reclamoId\")));",
+                  "            done();",
+                  "        } catch (e) { done(e); }",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Eliminar reclamo sin autenticar\n\n**Endpoint:** `DELETE {{baseUrl}}{{recursoBase}}/{{reclamoId}}/` (sin autenticacion)\n\n### Respuesta esperada\n\n`401 Unauthorized`: sin credenciales la API rechaza la peticion antes de evaluar el metodo.\n\n### Tests\n\n1. Status code is 401\n    \n2. La respuesta de error no expone informacion sensible\n    \n3. Efecto lateral: el reclamo sigue existiendo (GET posterior del admin responde 200)\n    \n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete admin 405 no borra",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"DELETE bloqueado con 405\", function () {",
+                  "    pm.response.to.have.status(405);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El reclamo sigue existiendo\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.variables.replaceIn(\"{{baseUrl}}{{recursoBase}}/{{reclamoId}}/\"),",
+                  "        method: \"GET\",",
+                  "        header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token_admin\") }",
+                  "    }, function (err, res) {",
+                  "        try {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.code).to.eql(200);",
+                  "            pm.expect(String(res.json().id)).to.eql(String(pm.collectionVariables.get(\"reclamoId\")));",
+                  "            done();",
+                  "        } catch (e) { done(e); }",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Eliminar reclamo como admin\n\n**Endpoint:** `DELETE {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Respuesta esperada\n`405 Method Not Allowed`: la eliminacion no esta permitida para ningun rol.\n\n### Tests\n1. Status code is 405\n2. Content-Type es JSON\n3. Efecto lateral: el reclamo sigue existiendo (GET posterior del admin responde 200)\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete residente 405 no borra",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 405\", function () {",
+                  "    pm.response.to.have.status(405);",
+                  "});",
+                  "",
+                  "// Verificacion de efecto lateral: el reclamo no fue borrado",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El reclamo sigue existiendo\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.variables.replaceIn(\"{{baseUrl}}{{recursoBase}}/{{reclamoId}}/\"),",
+                  "        method: \"GET\",",
+                  "        header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token_residente\") }",
+                  "    }, function (err, res) {",
+                  "        try {",
+                  "            pm.expect(err).to.be.null;",
+                  "            pm.expect(res.code).to.eql(200);",
+                  "            pm.expect(String(res.json().id)).to.eql(String(pm.collectionVariables.get(\"reclamoId\")));",
+                  "            done();",
+                  "        } catch (e) { done(e); }",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoId}}",
+                ""
+              ]
+            },
+            "description": "## Eliminar reclamo como residente\n\n**Endpoint:** `DELETE {{baseUrl}}{{recursoBase}}/{{reclamoId}}/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Respuesta esperada\n`405 Method Not Allowed`: la eliminacion no esta permitida.\n\n### Tests\n1. Status code is 405\n2. Content-Type es JSON\n3. Efecto lateral: el reclamo sigue existiendo (GET posterior responde 200)\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Reclamo inexistente-404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta de error no expone informacion sensible\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.match(/traceback|stack ?trace|exception|password|secret|eyJ[A-Za-z0-9_-]{10,}/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoInexistenteId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoInexistenteId}}",
+                ""
+              ]
+            },
+            "description": "## GET de un reclamo inexistente (404)\n\n**Endpoint:** `GET {{baseUrl}}{{recursoBase}}/{{reclamoInexistenteId}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Respuesta esperada\n`404 Not Found`, sin informacion sensible.\n\n### Tests\n1. Status code is 404\n2. Content-Type es JSON\n3. La respuesta de error no expone informacion sensible (trazas, tokens, contrasenas)\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Patch Reclamo inexistente-404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta de error no expone informacion sensible\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.match(/traceback|stack ?trace|exception|password|secret|eyJ[A-Za-z0-9_-]{10,}/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"estado\": \"archivado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}{{recursoBase}}/{{reclamoInexistenteId}}/",
+              "host": [
+                "{{baseUrl}}{{recursoBase}}"
+              ],
+              "path": [
+                "{{reclamoInexistenteId}}",
+                ""
+              ]
+            },
+            "description": "## PATCH de un reclamo inexistente (404)\n\nEl administrador intenta cambiar el estado de un reclamo que no existe.\n\n**Endpoint:** `PATCH {{baseUrl}}{{recursoBase}}/{{reclamoInexistenteId}}/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Cuerpo (JSON)\n`estado`: `archivado`\n\n### Respuesta esperada\n`404 Not Found`, sin informacion sensible. No se modifica ningun reclamo existente.\n\n### Tests\n1. Status code is 404\n2. Content-Type es JSON\n3. La respuesta de error no expone informacion sensible (trazas, tokens, contrasenas)\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 Usuarios",
+      "item": [
+        {
+          "name": "Get usuarios admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El cuerpo es una lista\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(Array.isArray(body) ? body : body.results).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}usuario/",
+              "host": [
+                "{{baseUrl}}usuario"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Listar usuarios como admin\n\n**Endpoint:** `GET {{baseUrl}}usuario/`\n**Autenticacion:** Bearer `{{token_admin}}`\n\n### Respuesta esperada\n`200 OK` con la lista de usuarios.\n\n### Tests\n1. Status code is 200\n2. Content-Type es JSON\n3. El cuerpo es una lista (o `results` paginado)\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get usuarios sin autenticacion 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"No se expone la lista de usuarios ni informacion sensible\", function () {",
+                  "    let body = {};",
+                  "    try { body = pm.response.json(); } catch (e) {}",
+                  "    pm.expect(Array.isArray(body)).to.be.false;",
+                  "    pm.expect(body).to.not.have.property(\"results\");",
+                  "    pm.expect(pm.response.text()).to.not.match(/traceback|stack ?trace|exception|password|secret/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}usuario/",
+              "host": [
+                "{{baseUrl}}usuario"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Listar usuarios sin autenticacion (401)\n\n**Endpoint:** `GET {{baseUrl}}usuario/` (sin autenticacion)\n\n### Respuesta esperada\n`401 Unauthorized`, sin exponer la lista de usuarios.\n\n### Tests\n1. Status code is 401\n2. Content-Type es JSON\n3. No se expone una lista de usuarios ni informacion sensible\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get usuarios residente 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"No se expone la lista de usuarios ni informacion sensible\", function () {",
+                  "    let body = {};",
+                  "    try { body = pm.response.json(); } catch (e) {}",
+                  "    pm.expect(Array.isArray(body)).to.be.false;",
+                  "    pm.expect(body).to.not.have.property(\"results\");",
+                  "    pm.expect(pm.response.text()).to.not.match(/traceback|stack ?trace|exception|password|secret/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_residente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}usuario/",
+              "host": [
+                "{{baseUrl}}usuario"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "## Listar usuarios como residente (403)\n\n**Endpoint:** `GET {{baseUrl}}usuario/`\n**Autenticacion:** Bearer `{{token_residente}}`\n\n### Respuesta esperada\n`403 Forbidden`: solo el administrador puede listar usuarios.\n\n### Tests\n1. Status code is 403\n2. Content-Type es JSON\n3. No se expone una lista de usuarios ni informacion sensible\n4. Tiempo de respuesta < 800 ms (script de coleccion)"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "// SLA basico aplicado a todas las requests de la suite",
+          "pm.test(\"Tiempo de respuesta < 800 ms\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(800);",
+          "});"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "recursoBase",
+      "value": "reclamos"
+    },
+    {
+      "key": "token_residente",
+      "value": ""
+    },
+    {
+      "key": "token_admin",
+      "value": ""
+    },
+    {
+      "key": "token_residente2",
+      "value": ""
+    },
+    {
+      "key": "reclamoId",
+      "value": ""
+    },
+    {
+      "key": "reclamoTitulo",
+      "value": ""
+    },
+    {
+      "key": "reclamoCategoria",
+      "value": ""
+    },
+    {
+      "key": "reclamoInexistenteId",
+      "value": "999999999"
+    },
+    {
+      "key": "reclamoEstado",
+      "value": ""
+    }
+  ]
+}

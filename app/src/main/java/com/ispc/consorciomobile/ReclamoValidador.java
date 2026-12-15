@@ -2,16 +2,15 @@ package com.ispc.consorciomobile;
 
 public class ReclamoValidador {
 
-        // Método para validar que el texto del reclamo no sea nulo, ni vacío, ni supere límites extraños
-        public static boolean esValido(String texto) {
-            if (texto == null) {
-                return false;
-            }
-            // Quitamos espacios en blanco para evaluar si realmente tiene contenido
-            String textoTrimmed = texto.trim();
+        public static final int TITULO_MIN = 5, TITULO_MAX = 100;
+        public static final int DESC_MIN = 20, DESC_MAX = 500;
 
-            // Regla: No puede estar vacío y debe tener al menos 5 caracteres (ejemplo de valor límite)
-            return !textoTrimmed.isEmpty() && textoTrimmed.length() >= 5;
+        public static boolean tituloValido(String t) { return enRango(t, TITULO_MIN, TITULO_MAX); }
+        public static boolean descripcionValida(String t) { return enRango(t, DESC_MIN, DESC_MAX); }
+
+        private static boolean enRango(String t, int min, int max) {
+            if (t == null) return false;
+            int n = t.trim().length();
+            return n >= min && n <= max;
         }
     }
-
